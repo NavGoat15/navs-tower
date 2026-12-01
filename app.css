@@ -757,3 +757,46 @@ h3.sh::after{background:linear-gradient(90deg,#ffffff66,#fff0)}
 .htitle h2,.hs b,.hplay,#nav button b,h3.sh,.sechead b,.mtitle,.qk b,.harr{-webkit-text-stroke:0;text-shadow:2.20px 0.00px 0 var(--stroke-c),2.03px 0.84px 0 var(--stroke-c),1.56px 1.56px 0 var(--stroke-c),0.84px 2.03px 0 var(--stroke-c),0.00px 2.20px 0 var(--stroke-c),-0.84px 2.03px 0 var(--stroke-c),-1.56px 1.56px 0 var(--stroke-c),-2.03px 0.84px 0 var(--stroke-c),-2.20px 0.00px 0 var(--stroke-c),-2.03px -0.84px 0 var(--stroke-c),-1.56px -1.56px 0 var(--stroke-c),-0.84px -2.03px 0 var(--stroke-c),-0.00px -2.20px 0 var(--stroke-c),0.84px -2.03px 0 var(--stroke-c),1.56px -1.56px 0 var(--stroke-c),2.03px -0.84px 0 var(--stroke-c),0 3.8000000000000003px 0 var(--stroke-c)}
 .hplay{text-shadow:2.80px 0.00px 0 var(--stroke-c),2.59px 1.07px 0 var(--stroke-c),1.98px 1.98px 0 var(--stroke-c),1.07px 2.59px 0 var(--stroke-c),0.00px 2.80px 0 var(--stroke-c),-1.07px 2.59px 0 var(--stroke-c),-1.98px 1.98px 0 var(--stroke-c),-2.59px 1.07px 0 var(--stroke-c),-2.80px 0.00px 0 var(--stroke-c),-2.59px -1.07px 0 var(--stroke-c),-1.98px -1.98px 0 var(--stroke-c),-1.07px -2.59px 0 var(--stroke-c),-0.00px -2.80px 0 var(--stroke-c),1.07px -2.59px 0 var(--stroke-c),1.98px -1.98px 0 var(--stroke-c),2.59px -1.07px 0 var(--stroke-c),0 4.8px 0 var(--stroke-c)}
 .rmid b,.skincard b,.boxcard b,.deal b,#tName,.cpill{-webkit-text-stroke:0;text-shadow:1.50px 0.00px 0 var(--stroke-c),1.30px 0.75px 0 var(--stroke-c),0.75px 1.30px 0 var(--stroke-c),0.00px 1.50px 0 var(--stroke-c),-0.75px 1.30px 0 var(--stroke-c),-1.30px 0.75px 0 var(--stroke-c),-1.50px 0.00px 0 var(--stroke-c),-1.30px -0.75px 0 var(--stroke-c),-0.75px -1.30px 0 var(--stroke-c),-0.00px -1.50px 0 var(--stroke-c),0.75px -1.30px 0 var(--stroke-c),1.30px -0.75px 0 var(--stroke-c),0 2.5px 0 var(--stroke-c)}
+/* weapon-too-weak card on home: tappable, goes to Hero > Weapons */
+.hwarn:not(.tip){width:100%;max-width:330px;display:flex;align-items:center;gap:10px;padding:9px 10px 9px 9px;margin-bottom:10px;text-align:left;
+  background:#00000059;border:2px solid #ffb21e99;border-radius:16px;box-shadow:0 3px 0 #0005;color:#fff;font:inherit}
+.hwarn:not(.tip):active{transform:scale(.98)}
+.hwi{flex:none;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(#ff7a5a,#e0402e);box-shadow:inset 0 2px 0 #fff6,0 2px 0 #0006}
+.hwi .ic{width:22px;height:22px}
+.hwt{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.hwt b{font:16px/1.1 var(--disp);letter-spacing:.3px;color:#fff;text-shadow:1.5px 0 0 #1b1b14,-1.5px 0 0 #1b1b14,0 1.5px 0 #1b1b14,0 -1.5px 0 #1b1b14,1px 1px 0 #1b1b14,-1px -1px 0 #1b1b14,1px -1px 0 #1b1b14,-1px 1px 0 #1b1b14,0 2.5px 0 #1b1b14}
+.hwt small{font:700 11.5px/1.2 var(--body);color:#ffe2a8}
+.hwt .pbar{height:7px;margin:3px 0 0}
+.hwgo{flex:none;padding:8px 12px;border-radius:12px;font:14px var(--disp);letter-spacing:.3px;color:#fff;background:linear-gradient(#ffc83c,#ff9800);box-shadow:0 3px 0 #b8600a;
+  text-shadow:1px 0 0 #8a4a00,-1px 0 0 #8a4a00,0 1px 0 #8a4a00,0 -1px 0 #8a4a00,0 2px 0 #8a4a00}
+
+/* ===== polish pass ===== */
+/* top bar: long names / big numbers never overlap the currency pills */
+#tProfile{flex:1 1 auto;min-width:0}
+.who{flex:1;min-width:0}
+#tName{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.xpbar{width:100%;max-width:90px}
+#topbar .cpill{flex:none;margin-left:4px;min-width:0;padding-right:10px}
+/* quests: ready milestone = glowing gold card, no badge */
+.mcard{overflow:visible}
+.mcard.ok:not(.cl){border-color:#ffd54a;box-shadow:0 0 0 2px #ffd54a,0 0 14px #ffc83c99;animation:mglow 1.4s ease-in-out infinite}
+@keyframes mglow{50%{box-shadow:0 0 0 2px #ffe27a,0 0 22px #ffc83ccc}}
+.tabs3 button.dot::after{top:-7px!important;right:2px!important;width:18px!important;height:18px!important;font-size:12px;line-height:14px;border-radius:6px!important}
+/* gem price buttons: white gem so it shows on the blue button */
+#app .btn.gem .i-gem,#overlay .btn.gem .i-gem{background:linear-gradient(135deg,#fff,#d6f4ff 60%,#9ad8f5);filter:drop-shadow(0 1px 0 #0a5a86)}
+/* store deal icons a readable size */
+.deal .di .ic{width:40px;height:40px}
+/* hero banner text readable on any chapter colour */
+.stagebox .stagetxt small{text-shadow:0 1px 0 #000,0 0 3px #000}
+/* popups: match the green menus */
+.msheet{background:linear-gradient(#3d7a33,#2a5a25 40%,#1f4a1c);box-shadow:0 -10px 40px #0009,inset 0 2px 0 #ffffff26}
+.center .msheet{box-shadow:0 0 0 3px #1b1b14,0 6px 0 #1b1b14,0 20px 50px #000b,inset 0 2px 0 #ffffff26}
+.msheet .note{text-align:center}
+.odds,.rstats div,.pstats div{background:#00000040}
+.toast{background:#2a5a25}
+#topbar .cpill{font-size:16px;height:30px;padding:0 9px 0 26px}
+#topbar .cpill>.i-gold{width:24px;height:24px;left:-3px}
+#topbar .cpill>.i-gem{width:22px;height:26px;left:-3px}
+#tGemsBtn .plus{width:22px;height:22px;margin-left:5px}
+/* abilities: a row at the bottom right, just above the Start Wave button and below the castle */
+#abils{top:auto;bottom:calc(98*var(--u));right:calc(12*var(--u));flex-direction:row;gap:calc(10*var(--u))}

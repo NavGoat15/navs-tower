@@ -1132,7 +1132,7 @@ function drawParts(){
 function drawBanner(){
   const b=S.banner;if(!b)return;const c=ctx,a=b.t<.3?b.t/.3:b.t>2?Math.max(0,(2.4-b.t)/.4):1,sc=b.t<.3?1.4-b.t/.3*.4:1;
   c.save();c.globalAlpha=a;c.translate(CX,200);c.scale(sc,sc);c.textAlign='center';c.textBaseline='middle';
-  c.font='900 38px -apple-system,Arial,sans-serif';c.lineWidth=7;c.strokeStyle='rgba(0,0,0,.75)';c.lineJoin='round';c.strokeText(b.text,0,0);c.fillStyle=b.col;c.fillText(b.text,0,0);
+  c.font='900 38px -apple-system,Arial,sans-serif';{const w=c.measureText(b.text).width;if(w>300)c.font='900 '+Math.floor(38*300/w)+'px -apple-system,Arial,sans-serif'}c.lineWidth=7;c.strokeStyle='rgba(0,0,0,.75)';c.lineJoin='round';c.strokeText(b.text,0,0);c.fillStyle=b.col;c.fillText(b.text,0,0);
   c.font='700 15px -apple-system,Arial,sans-serif';c.lineWidth=4;c.strokeText(b.sub,0,30);c.fillStyle='#fff';c.fillText(b.sub,0,30);c.restore();
 }
 function render(){

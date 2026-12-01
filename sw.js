@@ -1,6 +1,6 @@
 // Offline support: always try the network first (so updates show up at once), fall back to the cache when offline.
-const V = 'kd-v28';
-const FILES = ['./', 'index.html', 'game.css?v=28', 'app.css?v=28', 'icons.js?v=28', 'app.js?v=28', 'game.js?v=28', 'manifest.json', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
+const V = 'kd-v37';
+const FILES = ['./', 'index.html', 'game.css?v=37', 'app.css?v=37', 'icons.js?v=37', 'app.js?v=37', 'game.js?v=37', 'manifest.json', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
 self.addEventListener('install', e => e.waitUntil(caches.open(V).then(c => c.addAll(FILES)).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== V).map(k => caches.delete(k)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', e => {

@@ -193,3 +193,13 @@ h3::after{height:calc(2*var(--u));background:linear-gradient(90deg,#ffc83c99,#ff
 #pauseBox{font-family:'Lilita One',system-ui;font-weight:400;font-size:calc(40*var(--u));letter-spacing:1px;text-shadow:0 calc(4*var(--u)) 0 #000a}
 #pauseBox .btn{color:#fff;font-family:'Lilita One',system-ui;font-weight:400;letter-spacing:.4px;text-shadow:0 calc(2*var(--u)) 0 #0007;border:0}
 #pauseBox .btn .ic{width:calc(20*var(--u));height:calc(20*var(--u));margin-right:calc(4*var(--u))}
+/* battle sheets: match the green menus */
+.sheet{background:linear-gradient(#3d7a33,#2a5a25 30%,#1f4a1c)!important;box-shadow:inset 0 calc(2*var(--u)) 0 #ffffff26,0 calc(-10*var(--u)) calc(40*var(--u)) #000c}
+.card{background:#0d2a0e70!important;box-shadow:inset 0 0 0 calc(2*var(--u)) #0000002a,0 calc(3*var(--u)) 0 #0b1f0b55,inset calc(5*var(--u)) 0 0 var(--tc,transparent)!important}
+.card.eq{background:#2f7a3c!important;box-shadow:inset 0 0 0 calc(2*var(--u)) #7dff8a,0 calc(3*var(--u)) 0 #0b1f0b55!important}
+.card .ico{background:#00000055!important;box-shadow:none!important}
+.card small{color:#d3e6c8!important}
+.tabs{background:#00000059!important;box-shadow:none!important}
+.btn.max,.btn.eqb,#shopBody .btn.max,#shopBody .btn.eqb,#slotBody .btn[disabled]{background:#00000059!important;color:#d3e6c8!important;border-color:transparent!important;box-shadow:none!important}
+#shop .sheetHead .pill{background:#00000066}
+#pauseBox .btn.max{background:linear-gradient(#ff7a6a,#d8342a)!important;color:#fff!important;box-shadow:0 calc(4*var(--u)) 0 #7a1410!important}

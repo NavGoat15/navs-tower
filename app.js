@@ -144,9 +144,12 @@ const fresh=()=>({
 });
 let A;
 try{const s=JSON.parse(localStorage.getItem(KEY));A=s&&s.v===3?Object.assign(fresh(),s):fresh()}catch(e){A=fresh()}
+if(A.grant1m){A.gold=(A.gold||0)-1e6;delete A.grant1m}   // early test builds gave every account 1,000,000 gold
+if(A.grant500){A.gems=(A.gems||0)-500;delete A.grant500}   // ...and 500 gems
 A.gold=Math.max(0,Math.round((A.gold||0)/10)*10);A.gems=Math.max(0,Math.round(A.gems||0));   // older saves may hold odd amounts
 let dirty=false;
-function save(){A.gold=Math.max(0,Math.round((A.gold||0)/10)*10);A.gems=Math.max(0,Math.round(A.gems||0));try{localStorage.setItem(KEY,JSON.stringify(A))}catch(e){}dirty=false}
+let noSave=false;
+function save(){if(noSave)return;A.gold=Math.max(0,Math.round((A.gold||0)/10)*10);A.gems=Math.max(0,Math.round(A.gems||0));try{localStorage.setItem(KEY,JSON.stringify(A))}catch(e){}dirty=false}
 const skinsOwned=()=>Object.keys(A.skins).length;
 const stat=k=>k==='skinsOwned'?skinsOwned():(A.stats[k]||0);
 const chUnlocked=i=>i===1||((A.chapters[i-1]||{}).stars||0)>0;
@@ -381,7 +384,7 @@ function renderHome(){
     +'<button class="harr'+(next?'':' off')+(next&&!nextOpen?' lock':'')+'" data-a="selch" data-i="'+(ch.idx+1)+'" aria-label="Next chapter"'+(next?'':' disabled')+'>'+(next&&!nextOpen?ic('lock'):'▶')+'</button>'
     +'</div>';
   h+='<div class="hinfo"><span>'+ch.waves+' waves</span><span>Boss: '+ch.boss+'</span></div>';
-  {const need=needLv(ch.idx),have=haveLv(A.startWeapon);if(need&&have<need)h+='<div class="hwarn">'+ic('warning')+' Weapon needs <b>'+need+'</b> upgrades (has '+have+') · Hero › Weapons</div>'}
+  {const need=needLv(ch.idx),have=haveLv(A.startWeapon);if(need&&have<need)h+='<button class="hwarn" data-a="goweap"><span class="hwi">'+ic('up')+'</span><span class="hwt"><b>Weapon too weak</b><small>Upgrade it '+(need-have)+' more time'+(need-have>1?'s':'')+'</small><span class="pbar"><i style="width:'+Math.round(have/need*100)+'%"></i></span></span><span class="hwgo">Upgrade</span></button>'}
   if(!A.stats.battles)h+='<div class="hwarn tip">Tap START, shoot the raiders, spend coins in the shop!</div>';
   const armed=['head','shield'].filter(k=>A.cons[k]>0);
   if(armed.length){h+='<div class="boosters">'+armed.map(k=>'<button class="bchip'+(A.armed[k]?' on':'')+'" data-a="arm" data-k="'+k+'">'+ic(k==='head'?'flag':'shield','i-cons')+CONS[k].name+' ×'+A.cons[k]+'<span>'+(A.armed[k]?'ON':'OFF')+'</span></button>').join('')+'</div>'}
@@ -420,7 +423,7 @@ function renderHero(){
 
 /* ============================ QUESTS ============================ */
 let qTab='daily';
-function claimBtn(done,claimed,act,id){return claimed?'<button class="btn dis" disabled>'+ic('check')+'</button>':done?'<button class="btn green dot" data-a="'+act+'" data-id="'+id+'">Claim</button>':'<button class="btn dis" disabled>Go</button>'}
+function claimBtn(done,claimed,act,id){return claimed?'<button class="btn dis" disabled>'+ic('check')+'</button>':done?'<button class="btn green" data-a="'+act+'" data-id="'+id+'">Claim</button>':'<button class="btn dis" disabled>Go</button>'}
 function renderQuests(){
   let h='<div class="tabs3">'+['daily','weekly','achievements'].map(t=>'<button class="'+(t===qTab?'on':'')+(tabReady(t)?' dot':'')+'" data-a="qtab" data-t="'+t+'">'+({daily:'Daily',weekly:'Weekly',achievements:'Awards'})[t]+'</button>').join('')+'</div>';
   if(qTab==='daily'){
@@ -428,7 +431,7 @@ function renderQuests(){
     h+='<div class="pbar big"><i style="width:'+Math.min(100,A.q.pts)+'%"></i></div>';
     h+='<div class="mgrid">'+MILESTONES.map((m,i)=>{
       const ok=A.q.pts>=m[0],cl=A.q.ms[i];
-      return '<button class="mcard'+(ok?' ok':'')+(cl?' cl':'')+(ok&&!cl?' dot':'')+'" data-a="ms" data-i="'+i+'"><b class="mpts">'+m[0]+' pts</b><span class="mrw">'+m[1].map(rwChip).join('')+'</span><em>'+(cl?'✓ Claimed':ok?'Tap to claim':'Locked')+'</em></button>'}).join('')+'</div>';
+      return '<button class="mcard'+(ok?' ok':'')+(cl?' cl':'')+'" data-a="ms" data-i="'+i+'"><b class="mpts">'+m[0]+' pts</b><span class="mrw">'+m[1].map(rwChip).join('')+'</span><em>'+(cl?'✓ Claimed':ok?'Tap to claim':'Locked')+'</em></button>'}).join('')+'</div>';
     h+='<p class="note">Quest points: <b>'+A.q.pts+'</b> / 100 · finish quests to earn points</p>';
     A.q.daily.forEach((q,i)=>{const d=DQ.find(x=>x.id===q.id);
       h+='<div class="row"><div class="rmid"><b>'+d.title(q.n)+'</b><div class="pbar"><i style="width:'+q.prog/q.n*100+'%"></i></div><small>'+q.prog+' / '+q.n+'  ·  '+rwChip({t:'gems',n:q.gems})+rwChip({t:'gold',n:q.gold})+'</small></div>'+claimBtn(q.prog>=q.n,q.claimed,'dq',i)+'</div>'});
@@ -440,7 +443,7 @@ function renderQuests(){
     for(const a of ACH){
       const t=A.ach[a.id]||0,max=t>=a.tiers.length,tg=a.tiers[Math.min(t,a.tiers.length-1)],v=stat(a.s);
       h+='<div class="row"><div class="rmid"><b>'+a.name+' <em>'+(max?'complete':'tier '+(t+1)+'/'+a.tiers.length)+'</em></b><div class="pbar"><i style="width:'+Math.min(100,v/tg*100)+'%"></i></div><small>'+Math.min(v,tg).toLocaleString()+' / '+tg.toLocaleString()+'  ·  '+rwChip({t:'gems',n:a.gems[Math.min(t,a.gems.length-1)]})+'</small></div>'
-        +(max?'<button class="btn dis" disabled>'+ic('check')+'</button>':v>=tg?'<button class="btn green dot" data-a="ach" data-id="'+a.id+'">Claim</button>':'<button class="btn dis" disabled>Go</button>')+'</div>';
+        +(max?'<button class="btn dis" disabled>'+ic('check')+'</button>':v>=tg?'<button class="btn green" data-a="ach" data-id="'+a.id+'">Claim</button>':'<button class="btn dis" disabled>Go</button>')+'</div>';
     }
   }
   $('v-quests').innerHTML=h;
@@ -504,6 +507,7 @@ const ACT={
     if(!chUnlocked(A.sel))return;Game.audio();Game.start(A.sel-1);
   },
   goq(){go('quests')},
+  goweap(){heroTab='weapons';go('hero')},
   arm(e){const k=e.dataset.k;A.armed[k]=!A.armed[k];save();render()},
   login(){loginModal()},spin(){spinModal()},free(){freeGift()},
   htab(e){heroTab=e.dataset.t;render()},qtab(e){qTab=e.dataset.t;render()},
@@ -555,7 +559,7 @@ function boxModal(id){
 function oddsModal(id){
   const b=BOXES[id],rows=[];
   const sk=Object.entries(b.skin).reduce((a,[r,p])=>a+p,0);
-  for(const [r,p] of Object.entries(b.skin))rows.push(['<span style="color:'+RAR[r]+'">'+r+' skin</span>',(p*100).toFixed(0)+'%']);
+  for(const [r,p] of Object.entries(b.skin))rows.push(['<span style="color:'+RAR[r]+'">'+r[0].toUpperCase()+r.slice(1)+' skin</span>',(p*100).toFixed(0)+'%']);
   if(b.weapon)rows.push(['New weapon',(b.weapon*100).toFixed(0)+'%']);
   rows.push(['Battle supply',(b.cons*100).toFixed(0)+'%']);
   rows.push(['Gold ('+fmt(b.gold[0])+'–'+fmt(b.gold[1])+')','most common']);rows.push(['Gems ('+b.gems[0]+'–'+b.gems[1]+')','common']);
@@ -672,7 +676,8 @@ function init(){
   setInterval(tick,1000);tick();
   addEventListener('visibilitychange',()=>{if(document.hidden)save();else tick()});
   addEventListener('pagehide',save);
-  if(/selftest/.test(location.hash)){const errs=[];A.gems=99999;A.gold=50000;const t=(n,f)=>{console.log('ST '+n);try{f()}catch(e){errs.push(n+': '+e.message);console.log('ERR '+n+' '+e.message)}};
+  const DEV=location.port!=='';   // test hooks only on a local dev server, never in the shipped app
+  if(DEV&&/selftest/.test(location.hash)){const errs=[],snap=localStorage.getItem(KEY);A.gems=99999;A.gold=50000;const t=(n,f)=>{console.log('ST '+n);try{f()}catch(e){errs.push(n+': '+e.message);console.log('ERR '+n+' '+e.message)}};
     t('login',()=>{loginModal();modals.slice().forEach(m=>{const b=m.querySelector('[data-m=claim]');if(b)b.click()})});
     ['wood','silver','golden','legend','mythic'].forEach(k=>t('box '+k,()=>{ACT.buybox({dataset:{id:k}});modals.slice().forEach(m=>{const o=m.querySelector('[data-m=open]');if(o)o.click()})}));
     t('deal',()=>ACT.deal({dataset:{i:0}}));t('pack',()=>ACT.pack({dataset:{g:20,n:2000}}));t('boost',()=>ACT.boost());t('cons',()=>ACT.buycons({dataset:{k:'head'}}));
@@ -684,8 +689,9 @@ function init(){
     t('end',()=>onBattleEnd({win:true,ch:1,stars:3,wave:8,waves:8,kills:50,coins:300,gold:120,gems:2,crits:5,time:300}));
     t('end2',()=>onBattleEnd({win:false,ch:2,stars:0,wave:3,waves:10,kills:20,coins:100,gold:40,gems:0,crits:1,time:100}));
     document.title='SELFTEST '+(errs.length?errs.join(' | '):'OK')+' gems='+A.gems+' skins='+Object.keys(A.skins).length;
+    noSave=true;try{snap===null?localStorage.removeItem(KEY):localStorage.setItem(KEY,snap)}catch(e){}   // the test never keeps its gold/gems
     return}
-  if(/battle/.test(location.hash)){Game.start(0);if(/ff/.test(location.hash)){Game.P.coins=400;Game.ff(60*13)}}
+  if(DEV&&/battle/.test(location.hash)){Game.start(0);if(/ff/.test(location.hash)){Game.P.coins=400;Game.ff(60*13)}}
   else if(!/nm/.test(location.hash))setTimeout(startupModals,350);
 }
 addEventListener('load',init);
