@@ -120,7 +120,9 @@ const cv=document.getElementById('cv'),ctx=cv.getContext('2d'),frame=document.ge
 const $=id=>document.getElementById(id);
 let dpr=1,kScale=1;
 function resize(){
-  const vw=innerWidth,vh=innerHeight;let w,h;
+  // iPhone home-screen apps report innerHeight short by the status bar, leaving a gap at the bottom: use the real screen size there
+  const sa=navigator.standalone===true; // iOS-only flag
+  const vw=sa?Math.min(screen.width,screen.height):innerWidth,vh=sa?Math.max(screen.width,screen.height):innerHeight;let w,h;
   const desktop=vw/vh>.62;
   if(desktop){VH=844;h=Math.min(vh-28,920);w=h*W/VH;frame.classList.add('phone')}
   // fill the phone: width stays 390 units, height stretches to the screen (clamped so the layout still fits)
@@ -128,6 +130,7 @@ function resize(){
   H=Math.max(VH,840);OY=H-VH; // short phones: crop empty grass off the top so the castle keeps clear of the bottom buttons
   document.documentElement.style.setProperty('--H',VH+'px');
   frame.style.width=w+'px';frame.style.height=h+'px';
+  if(desktop)frame.style.position=frame.style.left=frame.style.top='';else Object.assign(frame.style,{position:'fixed',top:'0px',left:(vw-w)/2+'px'}); // pin to the top-left so nothing centers it off-screen
   kScale=w/W;document.documentElement.style.setProperty('--u',kScale+'px');frame.style.setProperty('--k',kScale);
   dpr=Math.min(window.devicePixelRatio||1,3);
   cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr);
