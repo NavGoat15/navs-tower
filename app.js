@@ -413,7 +413,7 @@ function renderHome(){
   const side=(act,icon,label,ready,extra)=>'<button class="hs'+(ready?' dot':'')+'" data-a="'+act+'"><span class="hsi">'+ic(icon)+'</span><b>'+label+'</b>'+(extra||'')+'</button>';
   const prev=ch.idx>1,next=ch.idx<CHAPTERS.length,nextOpen=next&&chUnlocked(ch.idx+1);
   let h='<div class="hm">';
-  h+='<div class="hcol l">'+side('free','chest','Gift',free,free?'':'<small class="tm" data-until="'+A.freeAt+'"></small>')+side('spin','wheel','Spin',spinReady())+'</div>';
+  h+='<div class="hcol l">'+side('spin','wheel','Spin',spinReady())+side('free','chest','Gift',free,free?'':'<small class="tm" data-until="'+A.freeAt+'"></small>')+'</div>';
   h+='<div class="hcol r">'+side('login','gift','Daily',lg)+side('goq','flag','Quests',questBadge())+'</div>';
   h+='<div class="htitle"><h2>CHAPTER '+ch.idx+'</h2><div class="hrule"><i></i></div><span>'+ch.name+'</span></div>';
   h+='<div class="hstage">'
