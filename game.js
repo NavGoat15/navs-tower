@@ -1392,7 +1392,7 @@ makeIcons();resize();
 document.querySelectorAll('[data-ic]').forEach(e=>e.insertAdjacentHTML('afterbegin',ic(e.dataset.ic)));$('pauseBtn').innerHTML=ic('pause');
 function start(ci){
   audio();battleId++;CH=App.chapter(ci);P=newRun(true);{const n=App.needLv(CH.idx);HARD=n?Math.max(0,1-haveLv()/n):0}resetRuntime();closeShop();
-  $('pauseM').hidden=true;$('pauseBtn').innerHTML=ic('pause');$('speedBtn').textContent='1×';
+  $('pauseM').hidden=true;$('pauseBtn').innerHTML=ic('pause');S.speed=keepSpeed;$('speedBtn').textContent=S.speed+'×';
   buildBg();wallC.length=0;initAmb();
   S.timer=10;mode='battle';frame.dataset.mode='battle';hudCoins=-1;hudWave='';hudBtn=null;
   App.track('battles',1);
@@ -1413,7 +1413,9 @@ let autoWave=false;try{autoWave=localStorage.getItem('kd.auto')==='1'}catch(e){}
 const autoBtn=$('autoBtn');const paintAuto=()=>{autoBtn.textContent='AUTO '+(autoWave?'ON':'OFF');autoBtn.classList.toggle('on',autoWave)};paintAuto();
 $('shopBtn').addEventListener('click',()=>openShop('warrior'));
 autoBtn.addEventListener('click',()=>{audio();autoWave=!autoWave;try{localStorage.setItem('kd.auto',autoWave?'1':'0')}catch(e){}paintAuto()});
-$('speedBtn').addEventListener('click',()=>{S.speed=S.speed===2?1:2;$('speedBtn').textContent=S.speed+'×'});
+// the chosen speed carries over to later battles, like AUTO
+let keepSpeed=1;try{keepSpeed=localStorage.getItem('kd.speed')==='2'?2:1}catch(e){}
+$('speedBtn').addEventListener('click',()=>{S.speed=keepSpeed=S.speed===2?1:2;try{localStorage.setItem('kd.speed',String(keepSpeed))}catch(e){}$('speedBtn').textContent=S.speed+'×'});
 abEls.forEach((b,i)=>b.addEventListener('click',e=>{e.stopPropagation();audio();if(!cast(i)){b.classList.remove('shake');void b.offsetWidth;b.classList.add('shake')}}));
 $('resumeBtn').addEventListener('click',e=>{e.stopPropagation();togglePause()});
 $('quitBtn').addEventListener('click',e=>{e.stopPropagation();S.paused=false;$('pauseM').hidden=true;quit()});
