@@ -736,6 +736,7 @@ h3.sh::after{background:linear-gradient(90deg,#ffffff66,#fff0)}
   background:#e8322b!important;border:2px solid #fff!important;color:#fff;font:15px/18px var(--disp);text-align:center;box-shadow:0 2px 0 #0007!important;animation:none!important}
 #nav button.on.dot::after,#v-home .qk.dot::after{display:block}
 #nav button.on.dot::after{display:none}
+#nav button.dot::after{top:3px!important;right:3px!important}   /* keep the tab badge inside its own tile, not over the next one */
 
 /* ---- bottom bar: chunky icon tiles, active tile raised with its label ---- */
 #nav{gap:4px;padding:0 4px 18px;background:#1b201a;border-radius:0;box-shadow:0 -3px 0 #0b0e0b}

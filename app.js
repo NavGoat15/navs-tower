@@ -352,7 +352,7 @@ function refreshTop(){
   $('tLevel').textContent=A.level;$('tXp').style.width=(A.xp/xpNeed(A.level)*100)+'%';$('tName').textContent=A.name;
   $('tGold').textContent=fmt(A.gold);$('tGems').textContent=fmt(A.gems);
   const q=questBadge(),lg=loginState().ready,fr=Date.now()>=A.freeAt;
-  setDot('nQuests',q);setDot('nStore',fr);setDot('nHome',lg||spinReady());
+  setDot('nQuests',q);setDot('nStore',fr||Object.keys(BOXES).some(k=>A.boxes[k]>0));setDot('nHome',lg||spinReady());
 }
 function setDot(id,on){const b=$(id);if(b)b.classList.toggle('dot',!!on)}
 const spinReady=()=>A.spinDay!==dayKey();
@@ -574,7 +574,7 @@ const ACT={
   ach(e){const a=ACH.find(x=>x.id===e.dataset.id),t=A.ach[a.id]||0;if(t>=a.tiers.length||stat(a.s)<a.tiers[t])return;A.ach[a.id]=t+1;addXp(30);showRewards(a.name,grant([{t:'gems',n:a.gems[t]}]));render()},
   deal(e){const i=+e.dataset.i,d=DEAL_POOL.find(x=>x.id===A.deals.ids[i]);if(A.deals.bought[i]||!pay(d.cost))return;A.deals.bought[i]=true;const got=grant(d.give);save();showRewards('Deal purchased',got);render()},
   buybox(e){const id=e.dataset.id;if(pay(BOXES[id].price)){A.boxes[id]=(A.boxes[id]||0)+1;save();render();ACT.openbox({dataset:{id}})}},
-  openbox(e){const id=e.dataset.id;if(!(A.boxes[id]>0))return;A.boxes[id]--;save();boxModal(id)},
+  openbox(e){const id=e.dataset.id;if(!(A.boxes[id]>0))return;A.boxes[id]--;save();refreshTop();boxModal(id)},
   odds(e){oddsModal(e.dataset.id)},
   buycons(e){const k=e.dataset.k;if(pay(CONS[k].price)){A.cons[k]++;save();toast(CONS[k].name+' added','good');render()}},
   boost(){if(pay({gems:30})){A.boostUntil=Math.max(Date.now(),A.boostUntil)+36e5;save();toast('Gold Boost active','good');render()}},
