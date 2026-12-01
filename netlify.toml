@@ -1,0 +1,18 @@
+# Static site: serve the repo root as-is, no build step.
+[build]
+  publish = "."
+  command = ""
+
+# Always re-check the page and the offline worker so players get updates right after a deploy.
+[[headers]]
+  for = "/index.html"
+  [headers.values]
+    Cache-Control = "no-cache"
+[[headers]]
+  for = "/"
+  [headers.values]
+    Cache-Control = "no-cache"
+[[headers]]
+  for = "/sw.js"
+  [headers.values]
+    Cache-Control = "no-cache"
