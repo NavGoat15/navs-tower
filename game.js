@@ -135,6 +135,8 @@ function resize(){
   if(desktop){VH=844;h=Math.min(vh-28,920);w=h*W/VH;frame.classList.add('phone')}
   // fill the phone: width stays 390 units, height stretches to the screen (clamped so the layout still fits)
   else{frame.classList.remove('phone');VH=Math.round(Math.min(1000,Math.max(640,W*vh/vw)));w=vw;h=w*VH/W;if(h>vh){h=vh;w=h*W/VH}}
+  // iOS home-screen apps only paint up to the short innerHeight, so stretch the page itself to the real screen
+  if(sa)for(const el of[document.documentElement,document.body])el.style.height=vh+'px';
   H=Math.max(VH,840);OY=H-VH; // short phones: crop empty grass off the top so the castle keeps clear of the bottom buttons
   document.documentElement.style.setProperty('--H',VH+'px');
   frame.style.width=w+'px';frame.style.height=h+'px';
