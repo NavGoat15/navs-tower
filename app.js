@@ -428,7 +428,16 @@ function renderHome(){
   if(armed.length){h+='<div class="boosters">'+armed.map(k=>'<button class="bchip'+(A.armed[k]?' on':'')+'" data-a="arm" data-k="'+k+'">'+ic(k==='head'?'flag':'shield','i-cons')+CONS[k].name+' ×'+A.cons[k]+'<span>'+(A.armed[k]?'ON':'OFF')+'</span></button>').join('')+'</div>'}
   if(Date.now()<A.boostUntil)h+='<div class="boostbar">'+ic('bolt')+'Gold Boost 2× · <span class="tm" data-until="'+A.boostUntil+'"></span></div>';
   h+='<button class="hplay" data-a="play">START</button></div>';
-  $('v-home').innerHTML=h;startStage();
+  $('v-home').innerHTML=h;startStage();fitHome();
+}
+// warnings and boosters can push START under the tab bar on shorter phones: shrink the chapter picture until everything fits
+addEventListener('resize',()=>fitHome());
+function fitHome(){
+  const v=$('views'),st=document.querySelector('#v-home .hstage'),t=document.querySelector('#v-home .htile');if(!v||!t||view!=='home')return;
+  st.style.marginTop=t.style.width=t.style.height='';
+  let over=v.scrollHeight-v.clientHeight;if(over<=0)return;
+  const m=parseFloat(getComputedStyle(st).marginTop),cut=Math.min(m-10,over);st.style.marginTop=(m-cut)+'px';over-=cut;
+  if(over>0){const s=Math.max(150,t.offsetWidth-over);t.style.width=t.style.height=s+'px'}
 }
 
 /* ============================ HERO ============================ */
