@@ -1,6 +1,6 @@
 // Offline support: always try the network first (so updates show up at once), fall back to the cache when offline.
-const V = 'nt-v41';
-const FILES = ['./', 'index.html', 'game.css?v=41', 'app.css?v=41', 'icons.js?v=41', 'app.js?v=41', 'game.js?v=41', 'manifest.json', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
+const V = 'nt-v43';
+const FILES = ['./', 'index.html', 'game.css?v=43', 'app.css?v=43', 'icons.js?v=43', 'app.js?v=43', 'game.js?v=43', 'manifest.json', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
 self.addEventListener('install', e => e.waitUntil(caches.open(V).then(c => c.addAll(FILES)).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== V).map(k => caches.delete(k)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', e => {

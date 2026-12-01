@@ -38,11 +38,42 @@ const CH_DATA=[
  ['Volcano Rim','Lava rivers cut the road.','crater','Lava Titan'],
  ['Haunted Moor','Mist hides what is coming.','shadow','Wraith Queen'],
  ['Royal Frontier','The empire sends its best.','meadow','The Iron General'],
- ['The Dark Citadel','The final stand against the dark king.','shadow','Emperor Vorath']
+ ['The Dark Citadel','The emperor\'s fortress looms over the land.','shadow','Emperor Vorath'],
+ ['Emerald Vale','The vale runs red with banners.','meadow','Warlord Kessik'],
+ ['Thornwood','Every branch hides a blade.','forest','Thorn Mother'],
+ ['Bonewhite Desert','Old bones mark the road.','dunes','Scorpion King'],
+ ['Icefang Valley','The wind bites like a wolf.','frost','Glacier Wyrm'],
+ ['Smoldering Peaks','The mountains breathe fire.','crater','Cinder Golem'],
+ ['Nightfall Ruins','The ruins wake after dark.','shadow','Lord of Ruin'],
+ ['Windy Plains','The grass bends toward the enemy.','meadow','Captain Varn'],
+ ['Deepwood','No sunlight reaches the ground.','forest','The Old Stag'],
+ ['Mirage Basin','Half the army is not really there.','dunes','Mirage Sultan'],
+ ['Frozen Throne','A cold king waits on his seat.','frost','The Frozen King'],
+ ['Obsidian Rift','Black glass cuts marching feet.','crater','Obsidian Hulk'],
+ ['Phantom Fields','Footsteps, but no soldiers.','shadow','Phantom General'],
+ ['Highland Pass','The last road through the hills.','meadow','Baron Grell'],
+ ['Spider Grove','Webs hang between the trees.','forest','Broodmother'],
+ ['Sunscorch Ridge','The sun is an enemy too.','dunes','Sun Tyrant'],
+ ['Snowblind Hollow','You hear them before you see them.','frost','Yeti Chieftain'],
+ ['Furnace Gate','The heat never breaks.','crater','Furnace Lord'],
+ ['Gloomspire','A dark tower watches every move.','shadow','Spire Warden'],
+ ['Kingsroad','The enemy marches on the capital.','meadow','Duke Morrow'],
+ ['Wildwood Heart','The forest itself fights back.','forest','Heartwood Titan'],
+ ['Dune Sea','Waves of sand, waves of soldiers.','dunes','Sand Leviathan'],
+ ['Hailstorm Keep','Ice falls like arrows.','frost','Storm Warden'],
+ ['Dragon\'s Maw','The crater roars.','crater','Ash Dragon'],
+ ['Eclipse Vale','The sun goes dark at noon.','shadow','Eclipse Herald'],
+ ['Last Meadow','Nowhere left to fall back.','meadow','Grand Marshal'],
+ ['Elder Grove','The oldest trees remember every war.','forest','Elder Treant'],
+ ['Burning Sands','Even the wind is on fire.','dunes','Blaze Sultan'],
+ ['Permafrost','Nothing here has ever thawed.','frost','Permafrost Giant'],
+ ['World\'s Forge','Where every weapon of war is born.','crater','Forge Titan'],
+ ['Throne of Night','The final battle for the realm.','shadow','The Night Emperor']
 ];
-const CH_WAVES=[5,6,7,8,8,9,10,10,11,12,12,13,14,14,15,16,16,17,18,20];
+const CH_WAVES=[5,6,7,8,8,9,10,10,11,12,12,13,14,14,15,16,16,17,18,20];   // chapters 21-50 grow from 20 to 30 waves (chWaves)
+const chWaves=i=>i<CH_WAVES.length?CH_WAVES[i]:Math.round(20+(i+1-20)/3);
 const CH_HUE={meadow:[['#7fd05a','#2f7a2c']],forest:[['#3f9a64','#173d25']],dunes:[['#f0cf7a','#b8863a']],frost:[['#dff2ff','#6aa8cc']],crater:[['#ff8a3a','#4a2a28']],shadow:[['#b79cff','#2a2048']]};
-const CHAPTERS=CH_DATA.map((d,i)=>({idx:i+1,name:d[0],desc:d[1],waves:CH_WAVES[i],base:2*i,hp:Math.round((0.6+0.1*i)*100)/100,theme:d[2],c:i<6?CH_HUE[d[2]][0]:['hsl('+((i*37)%360)+',55%,62%)','hsl('+((i*37)%360)+',50%,24%)'],boss:d[3]}));
+const CHAPTERS=CH_DATA.map((d,i)=>({idx:i+1,name:d[0],desc:d[1],waves:chWaves(i),base:2*i,hp:Math.round((0.6+0.1*i)*100)/100,theme:d[2],c:i<6?CH_HUE[d[2]][0]:['hsl('+((i*37)%360)+',55%,62%)','hsl('+((i*37)%360)+',50%,24%)'],boss:d[3]}));
 const mkSkin=(id,name,rar,price,o)=>Object.assign({id,name,rar,price,skin:'#f0c39a',visor:'#1a1f29'},o);
 const SKINS=[
   mkSkin('knight','Blue Knight','common',null,{armor:['#6f93c8','#4a6fa5','#37588a','#27406a'],cape:['#a8232b','#7a161d'],crest:['#c3262e','#e8656b'],pad:['#2f4a78','#9aa6b8','#e6c35a'],helm:['#dfe6ef','#7e8a9c'],belt:['#8b5a2b','#e6c35a'],boots:'#3a2a1c'}),
@@ -59,20 +90,20 @@ const RAR={common:'#9aa6b8',rare:'#4aa8ff',epic:'#b07cff',legendary:'#ffc83c'};
 const WUNLOCK={pistol:null,dual:{gold:2500,gems:100},shotgun:{gold:6000,gems:240},smg:{gold:11000,gems:400},cryo:{gold:14000,gems:500},ar:{gold:17500,gems:600},crossbow:{gold:27500,gems:880},sniper:{gold:40000,gems:1200},
   flame:{gold:60000,gems:1680},minigun:{gold:100000,gems:2400},rocket:{gold:175000,gems:3600},arc:{gold:240000,gems:4600},laser:{gold:300000,gems:5600},railgun:{gold:500000,gems:8800},plasma:{gold:900000,gems:14000},void:{gold:1750000,gems:24000}};
 const oldPerkCost=l=>Math.round(300*Math.pow(1.45,l)/50)*50;   // only used to refund perks from older saves
-/* permanent upgrades, bought separately for every weapon */
+/* permanent HERO upgrades: they power up whichever weapon the hero carries */
 const WUP=[
   {id:'dmg',  ic:'burst',name:'Damage',      desc:'+8% damage',     per:8},
   {id:'rate', ic:'bolt',name:'Fire Rate',   desc:'+6% fire rate',  per:6},
-  {id:'range',ic:'target',name:'Range',       desc:'+4% range',      per:4},
+  {id:'range',ic:'target',name:'Range',       desc:'+1% range',      per:1},
   {id:'crit', ic:'crit', name:'Crit Chance', desc:'+2% crit chance',per:2}
 ];
-const WUP_MAX=10;
-/* From chapter 3 on, a chapter expects this many permanent upgrade levels on your weapon (3 more per chapter, max 40). Fall short and the chapter itself gets far harder: bigger, faster, tougher waves */
-const needLv=ci=>ci<3?0:Math.min(40,3*(ci-2));
-const haveLv=k=>{const u=(A.wup&&A.wup[k])||{};return (u.dmg||0)+(u.rate||0)+(u.range||0)+(u.crit||0)};
-const wupOf=k=>(A.wup[k]||(A.wup[k]={dmg:0,rate:0,range:0,crit:0}));
-/* gold scales with how expensive the weapon is and ~1.5x per level; the last 4 levels also cost gems */
-const wupCost=(k,l)=>({gold:Math.round(Math.max(800,((WUNLOCK[k]||{}).gold||0)*.1)*Math.pow(1.5,l)/50)*50,gems:l>=6?25*(l-5):0});
+const WUP_MAX=25;   // per stat, so 100 hero levels in all
+/* From chapter 3 on, a chapter expects this many hero upgrade levels (about 1.9 more per chapter, 90 by chapter 50). Fall short and the chapter itself gets far harder: bigger, faster, tougher waves */
+const needLv=ci=>ci<3?0:Math.min(90,Math.round(1.875*(ci-2)));
+const hero=()=>(A.hup||(A.hup={dmg:0,rate:0,range:0,crit:0}));
+const haveLv=()=>{const u=hero();return (u.dmg||0)+(u.rate||0)+(u.range||0)+(u.crit||0)};
+/* deliberately steep: ~1.32x gold per level, and gems from level 5 on. Maxing all four stats costs ~6.4M gold and ~7,400 gems */
+const wupCost=l=>({gold:Math.round(500*Math.pow(1.32,l)/50)*50,gems:l>=4?8*(l-3):0});
 const wupTag=c=>'<span class="pr">'+ICO.gold+fmt(c.gold)+'</span>'+(c.gems?'<span class="pr">'+ICO.gem+fmt(c.gems)+'</span>':'');
 const BOXES={
   wood:  {name:'Common Chest',   tag:'Splintered & Scrappy',price:{gold:600},  n:2,gold:[60,160],  gems:[1,3],   skin:{rare:.04},                          cons:.15,weapon:0,   c:['#a8743a','#6b4220','#8d96a3']},
@@ -107,19 +138,23 @@ const WQ=[
 const MILESTONES=[[25,[{t:'gold',n:400}]],[50,[{t:'gems',n:5}]],[75,[{t:'box',id:'silver',n:1}]],[100,[{t:'box',id:'golden',n:1},{t:'gems',n:10}]]];
 const ACH=[
   {id:'kills', s:'kills', name:'Monster Slayer',  tiers:[100,1000,5000,20000],gems:[5,10,20,50]},
-  {id:'wins',  s:'wins',  name:'Chapter Master',  tiers:[1,3,6,12],           gems:[5,10,25,50]},
+  {id:'wins',  s:'wins',  name:'Chapter Master',  tiers:[1,5,10,20,35,50],   gems:[5,10,25,50,75,100]},
   {id:'bosses',s:'bosses',name:'Brute Breaker',   tiers:[1,10,50,150],        gems:[5,10,20,50]},
   {id:'boxes', s:'boxes', name:'Treasure Hoarder',tiers:[1,10,30,100],        gems:[5,10,20,50]},
   {id:'waves', s:'waves', name:'Last Line',       tiers:[10,100,500,2000],    gems:[5,10,20,50]},
   {id:'crits', s:'crits', name:'Sharpshooter',    tiers:[50,500,3000],        gems:[5,10,40]},
   {id:'skins', s:'skinsOwned',name:'Fashion Hero',tiers:[3,5,8],              gems:[5,15,40]}
 ];
-const SPIN=[
-  {l:'300',  r:{t:'gold',n:300}, w:28,c:'#e0a516'},{l:'5',r:{t:'gems',n:5},w:18,c:'#2a9fd0'},
-  {l:'800',  r:{t:'gold',n:800}, w:14,c:'#c98a10'},{l:'Chest',r:{t:'box',id:'wood',n:1},w:12,c:'#8a5a2b'},
-  {l:'10',  r:{t:'gems',n:10},  w:10,c:'#2488b8'},{l:'2000',r:{t:'gold',n:2000},w:7,c:'#e0a516'},
-  {l:'Chest',r:{t:'box',id:'silver',n:1},w:8,c:'#7e8896'},{l:'20',r:{t:'gems',n:20},w:3,c:'#6a5acd'}
+const SPIN=[   // a/b: the two label lines on the slice; the last slice is the thin jackpot
+  {a:'300',b:'Gold',r:{t:'gold',n:300},w:28,c:'#e0a516'},{a:'5',b:'Gems',r:{t:'gems',n:5},w:18,c:'#2a9fd0'},
+  {a:'800',b:'Gold',r:{t:'gold',n:800},w:14,c:'#c98a10'},{a:'Common',b:'Chest',r:{t:'box',id:'wood',n:1},w:12,c:'#8a5a2b'},
+  {a:'10',b:'Gems',r:{t:'gems',n:10},w:10,c:'#2488b8'},{a:'2,000',b:'Gold',r:{t:'gold',n:2000},w:7,c:'#e0a516'},
+  {a:'Rare',b:'Chest',r:{t:'box',id:'silver',n:1},w:8,c:'#4a6fae'},{a:'20',b:'Gems',r:{t:'gems',n:20},w:3,c:'#6a5acd'},
+  {jack:true,a:'★',b:'',r:{t:'box',id:'legend',n:1},w:1.5,c:'#ffd54a'}
 ];
+const JACK_DEG=10;   // the jackpot slice is a thin sliver; the other eight share the rest of the wheel
+const spinSize=s=>s.jack?JACK_DEG:(360-JACK_DEG)/(SPIN.length-1);
+const spinCenter=i=>{let a=-spinSize(SPIN[0])/2;for(let k=0;k<i;k++)a+=spinSize(SPIN[k]);return a+spinSize(SPIN[i])/2};   // degrees clockwise from the top
 const DEAL_POOL=[
   {id:'g5',   title:'5,000 Gold',          give:[{t:'gold',n:5000}],         cost:{gems:12}, was:{gems:20}},
   {id:'g15',  title:'15,000 Gold',         give:[{t:'gold',n:15000}],        cost:{gems:35}, was:{gems:60}},
@@ -135,7 +170,7 @@ const STAT_KEYS=['kills','waves','wins','bosses','boxes','crits','coins','builds
 const fresh=()=>({
   v:3,gems:0,gold:0,xp:0,level:1,name:'Commander',
   chapters:{},sel:1,devUnlock:false,
-  weapons:{pistol:true},startWeapon:'pistol',skins:{knight:true},skin:'knight',perks:{},wup:{},
+  weapons:{pistol:true},startWeapon:'pistol',skins:{knight:true},skin:'knight',perks:{},hup:{dmg:0,rate:0,range:0,crit:0},
   boxes:{wood:0,silver:0,golden:0,legend:0,mythic:0},cons:{head:0,shield:0},armed:{head:false,shield:false},
   login:{last:'',streak:0},freeAt:0,spinDay:'',deals:{day:'',bought:[]},boostUntil:0,
   q:{day:'',daily:[],pts:0,ms:[],week:'',weekly:[]},ach:{},
@@ -173,7 +208,9 @@ function ensureDaily(){
   }
 }
 if(A.perks&&Object.keys(A.perks).length){let r=0;for(const id in A.perks)for(let i=0;i<(A.perks[id]||0);i++)r+=oldPerkCost(i);A.gold=(A.gold||0)+r;A.perks={};A.perkRefund=r;save()}
-if(!A.wup)A.wup={};
+// upgrades used to belong to each weapon: the hero keeps the best level each stat reached on any weapon
+if(A.wup){const h=hero();for(const k in A.wup)for(const id of['dmg','rate','range','crit'])h[id]=Math.min(WUP_MAX,Math.max(h[id]||0,A.wup[k][id]||0));delete A.wup;save()}
+hero();
 ensureDaily();
 function loginState(){
   const t=dayKey();
@@ -385,7 +422,7 @@ function renderHome(){
     +'<button class="harr'+(next?'':' off')+(next&&!nextOpen?' lock':'')+'" data-a="selch" data-i="'+(ch.idx+1)+'" aria-label="Next chapter"'+(next?'':' disabled')+'>'+(next&&!nextOpen?ic('lock'):'▶')+'</button>'
     +'</div>';
   h+='<div class="hinfo"><span>'+ch.waves+' waves</span><span>Boss: '+ch.boss+'</span></div>';
-  {const need=needLv(ch.idx),have=haveLv(A.startWeapon);if(need&&have<need)h+='<button class="hwarn" data-a="goweap"><span class="hwi">'+ic('up')+'</span><span class="hwt"><b>Weapon too weak</b><small>Upgrade it '+(need-have)+' more time'+(need-have>1?'s':'')+'</small><span class="pbar"><i style="width:'+Math.round(have/need*100)+'%"></i></span></span><span class="hwgo">Upgrade</span></button>'}
+  {const need=needLv(ch.idx),have=haveLv();if(need&&have<need)h+='<button class="hwarn" data-a="goweap"><span class="hwi">'+ic('up')+'</span><span class="hwt"><b>Hero too weak</b><small>Upgrade your hero '+(need-have)+' more time'+(need-have>1?'s':'')+'</small><span class="pbar"><i style="width:'+Math.round(have/need*100)+'%"></i></span></span><span class="hwgo">Upgrade</span></button>'}
   if(!A.stats.battles)h+='<div class="hwarn tip">Tap START, shoot the raiders, spend coins in the shop!</div>';
   const armed=['head','shield'].filter(k=>A.cons[k]>0);
   if(armed.length){h+='<div class="boosters">'+armed.map(k=>'<button class="bchip'+(A.armed[k]?' on':'')+'" data-a="arm" data-k="'+k+'">'+ic(k==='head'?'flag':'shield','i-cons')+CONS[k].name+' ×'+A.cons[k]+'<span>'+(A.armed[k]?'ON':'OFF')+'</span></button>').join('')+'</div>'}
@@ -409,13 +446,18 @@ function renderHero(){
     }
     h+='</div>';
   }else{
-    h+='<p class="note">Unlock weapons, then upgrade each one permanently. Upgrades only boost that weapon and get pricey fast.</p>';
+    const lv=hero(),tot=haveLv(),dps=k=>{const w=Game.WEAPONS[k];return w.dmg*w.pellets*w.rate},cur=dps(A.startWeapon);
+    h+='<div class="row herocard"><div class="rico">'+ic('up')+'</div><div class="rmid"><b>Hero Power <em>Lv '+tot+' / '+WUP_MAX*4+'</em></b><small>Permanent upgrades that power up every weapon</small>'
+      +'<div class="mstats"><span class="up">DMG +'+lv.dmg*8+'%</span><span class="up">RATE +'+lv.rate*6+'%</span><span class="up">RNG +'+lv.range+'%</span><span class="up">CRIT +'+lv.crit*2+'%</span></div></div>'
+      +'<button class="btn" data-a="hup">'+ic('up')+'Upgrade</button></div>';
+    h+='<p class="note">Your hero upgrades work with every weapon, so a new weapon is always a straight power-up.</p>';
     for(const k in Game.WEAPONS){
-      const w=Game.WEAPONS[k],own=A.weapons[k],eq=A.startWeapon===k,u=WUNLOCK[k],lv=own?wupOf(k):{dmg:0,rate:0,range:0,crit:0},tot=lv.dmg+lv.rate+lv.range+lv.crit;
-      const pw=Math.round(w.dmg*w.pellets*(1+.08*lv.dmg)),sp=Math.round(w.rate*60*(1+.06*lv.rate)),rg=Math.round(w.range*(1+.04*lv.range));
-      h+='<div class="row wrow'+(eq?' eq':'')+'"><div class="rico w" style="--tc:'+Game.TIERCOL[w.tier||0]+'"><img src="'+Game.icon(k)+'" alt=""></div><div class="rmid"><b>'+w.name+(tot?' <em class="uplv">+'+tot+'</em>':'')+'</b><small>'+w.desc+'</small>'
-        +'<div class="mstats"><span'+(lv.dmg?' class="up"':'')+'>PWR '+pw+'</span><span'+(lv.rate?' class="up"':'')+'>SPD '+sp+'/min</span><span'+(lv.range?' class="up"':'')+'>RNG '+rg+'</span>'+(lv.crit?'<span class="up">CRIT +'+lv.crit*2+'%</span>':'')+'</div></div>'
-        +(own?'<div class="buycol">'+(eq?'<button class="btn dis" disabled>Starting</button>':'<button class="btn blue" data-a="startw" data-k="'+k+'">Use</button>')+'<button class="btn" data-a="wup" data-k="'+k+'">'+ic('up')+'Upgrade</button></div>':
+      const w=Game.WEAPONS[k],own=A.weapons[k],eq=A.startWeapon===k,u=WUNLOCK[k];
+      const pw=Math.round(w.dmg*w.pellets*(1+.08*lv.dmg)),sp=Math.round(w.rate*60*(1+.06*lv.rate)),rg=Math.round(w.range*(1+.01*lv.range));
+      const vs=Math.round((dps(k)/cur-1)*100),cmp=eq?'':'<span class="cmp '+(vs>=0?'better':'worse')+'">'+(vs>=0?'+':'')+vs+'% damage vs '+Game.WEAPONS[A.startWeapon].name+'</span>';
+      h+='<div class="row wrow'+(eq?' eq':'')+'"><div class="rico w" style="--tc:'+Game.TIERCOL[w.tier||0]+'"><img src="'+Game.icon(k)+'" alt=""></div><div class="rmid"><b>'+w.name+'</b><small>'+w.desc+'</small>'
+        +'<div class="mstats"><span'+(lv.dmg?' class="up"':'')+'>PWR '+pw+'</span><span'+(lv.rate?' class="up"':'')+'>SPD '+sp+'/min</span><span'+(lv.range?' class="up"':'')+'>RNG '+rg+'</span></div>'+cmp+'</div>'
+        +(own?'<div class="buycol">'+(eq?'<button class="btn dis" disabled>Equipped</button>':'<button class="btn blue" data-a="startw" data-k="'+k+'">Use</button>')+'</div>':
          '<div class="buycol"><button class="btn" data-a="buyw" data-k="'+k+'" data-c="gold">'+priceTag({gold:u.gold})+'</button><button class="btn gem" data-a="buyw" data-k="'+k+'" data-c="gems">'+priceTag({gems:u.gems})+'</button></div>')+'</div>';
     }
   }
@@ -424,7 +466,7 @@ function renderHero(){
 
 /* ============================ QUESTS ============================ */
 let qTab='daily';
-function claimBtn(done,claimed,act,id){return claimed?'<button class="btn dis" disabled>'+ic('check')+'</button>':done?'<button class="btn green" data-a="'+act+'" data-id="'+id+'">Claim</button>':'<button class="btn dis" disabled>Go</button>'}
+function claimBtn(done,claimed,act,id){return claimed?'<button class="btn dis" disabled>'+ic('check')+'</button>':done?'<button class="btn green" data-a="'+act+'" data-id="'+id+'">Claim</button>':'<button class="btn dis prog" disabled>In progress</button>'}
 function renderQuests(){
   let h='<div class="tabs3">'+['daily','weekly','achievements'].map(t=>'<button class="'+(t===qTab?'on':'')+(tabReady(t)?' dot':'')+'" data-a="qtab" data-t="'+t+'">'+({daily:'Daily',weekly:'Weekly',achievements:'Awards'})[t]+'</button>').join('')+'</div>';
   if(qTab==='daily'){
@@ -444,7 +486,7 @@ function renderQuests(){
     for(const a of ACH){
       const t=A.ach[a.id]||0,max=t>=a.tiers.length,tg=a.tiers[Math.min(t,a.tiers.length-1)],v=stat(a.s);
       h+='<div class="row"><div class="rmid"><b>'+a.name+' <em>'+(max?'complete':'tier '+(t+1)+'/'+a.tiers.length)+'</em></b><div class="pbar"><i style="width:'+Math.min(100,v/tg*100)+'%"></i></div><small>'+Math.min(v,tg).toLocaleString()+' / '+tg.toLocaleString()+'  ·  '+rwChip({t:'gems',n:a.gems[Math.min(t,a.gems.length-1)]})+'</small></div>'
-        +(max?'<button class="btn dis" disabled>'+ic('check')+'</button>':v>=tg?'<button class="btn green" data-a="ach" data-id="'+a.id+'">Claim</button>':'<button class="btn dis" disabled>Go</button>')+'</div>';
+        +(max?'<button class="btn dis" disabled>'+ic('check')+'</button>':v>=tg?'<button class="btn green" data-a="ach" data-id="'+a.id+'">Claim</button>':'<button class="btn dis prog" disabled>In progress</button>')+'</div>';
     }
   }
   $('v-quests').innerHTML=h;
@@ -486,19 +528,19 @@ function renderEvents(){
 }
 
 /* ============================ actions ============================ */
-function wupModal(k){
-  const w=Game.WEAPONS[k],lv=wupOf(k);
-  let h='<div class="mtitle">'+w.name+'</div><p class="mtitle2">Permanent upgrades · this weapon only</p>';
+function heroModal(){
+  const lv=hero();
+  let h='<div class="mtitle">Hero Power</div><p class="mtitle2">Permanent · works with every weapon · Lv '+haveLv()+' / '+WUP_MAX*4+'</p>';
   for(const u of WUP){
-    const l=lv[u.id]||0,c=wupCost(k,l);
+    const l=lv[u.id]||0,c=wupCost(l);
     h+='<div class="row"><div class="rico">'+ic(u.ic)+'</div><div class="rmid"><b>'+u.name+' <em>Lv '+l+'/'+WUP_MAX+'</em></b><small>'+u.desc+' per level · now +'+(l*u.per)+'%</small>'
-      +'<div class="pips">'+Array.from({length:WUP_MAX},(_,i)=>'<i class="'+(i<l?'f':'')+'"></i>').join('')+'</div></div>'
+      +'<div class="pbar"><i style="width:'+l/WUP_MAX*100+'%"></i></div></div>'
       +(l>=WUP_MAX?'<button class="btn dis" disabled>MAX</button>':'<button class="btn upb" data-m="up" data-id="'+u.id+'">'+wupTag(c)+'</button>')+'</div>';
   }
   h+='<button class="btn big" data-m="x">Done</button>';
   openModal(h,{center:true,lock:true,cls:'wupm',on:(m,b,wr)=>{
     if(m==='x'){closeModal(wr);return}
-    if(m==='up'){const id=b.dataset.id,l=lv[id]||0;if(l>=WUP_MAX)return;if(pay(wupCost(k,l))){lv[id]=l+1;save();closeModal(wr);wupModal(k);render()}}
+    if(m==='up'){const id=b.dataset.id,l=lv[id]||0;if(l>=WUP_MAX)return;if(pay(wupCost(l))){lv[id]=l+1;save();closeModal(wr);heroModal();render()}}
   }});
 }
 const ACT={
@@ -516,7 +558,7 @@ const ACT={
   buyskin(e){const s=SKIN[e.dataset.id],c=e.dataset.c==='gems'?{gems:s.price.gems}:{gold:s.price.gold};if(pay(c)){A.skins[s.id]=true;A.skin=s.id;track('skinsOwned',0);save();toast(s.name+' unlocked!','good');render()}},
   startw(e){A.startWeapon=e.dataset.k;save();sfx('buy');render()},
   buyw(e){const k=e.dataset.k,u=WUNLOCK[k],c=e.dataset.c==='gems'?{gems:u.gems}:{gold:u.gold};if(pay(c)){A.weapons[k]=true;A.startWeapon=k;save();toast(Game.WEAPONS[k].name+' unlocked!','good');render()}},
-  wup(e){wupModal(e.dataset.k)},
+  hup(){heroModal()},
   dq(e){const q=A.q.daily[+e.dataset.id];if(q.prog<q.n||q.claimed)return;q.claimed=true;A.q.pts+=25;addXp(20);showRewards('Quest complete',grant([{t:'gems',n:q.gems},{t:'gold',n:q.gold}]));render()},
   wq(e){const q=A.q.weekly[+e.dataset.id],d=WQ.find(x=>x.id===q.id);if(q.prog<d.n||q.claimed)return;q.claimed=true;addXp(60);showRewards('Weekly quest complete',grant(d.rw));render()},
   ms(e){const i=+e.dataset.i,m=MILESTONES[i];if(A.q.ms[i])return;if(A.q.pts<m[0]){toast('Earn '+m[0]+' quest points to open this','bad');return}A.q.ms[i]=true;showRewards('Quest chest',grant(m[1]));render()},
@@ -579,26 +621,30 @@ function loginModal(){
     else closeModal(w)}});
 }
 function spinModal(){
-  const total=SPIN.reduce((a,s)=>a+s.w,0),R=110;
-  let paths='',labels='',ang=0;
+  const total=SPIN.reduce((a,s)=>a+s.w,0),R=110,rad=Math.PI/180,pt=(deg,r)=>[R+r*Math.sin(deg*rad),R-r*Math.cos(deg*rad)];
+  let paths='',labels='';
   SPIN.forEach((s,i)=>{
-    const a0=i*45-90-22.5,a1=a0+45,r=Math.PI/180,x0=R+R*Math.cos(a0*r),y0=R+R*Math.sin(a0*r),x1=R+R*Math.cos(a1*r),y1=R+R*Math.sin(a1*r);
-    paths+='<path d="M'+R+' '+R+' L'+x0+' '+y0+' A'+R+' '+R+' 0 0 1 '+x1+' '+y1+' Z" fill="'+s.c+'" stroke="#1b2236" stroke-width="2"/>';
-    const am=(a0+22.5),lx=R+R*.66*Math.cos(am*r),ly=R+R*.66*Math.sin(am*r);
-    labels+='<text x="'+lx+'" y="'+ly+'" text-anchor="middle" dominant-baseline="middle" fill="#fff" font-size="15" font-weight="800" transform="rotate('+(am+90)+' '+lx+' '+ly+')">'+s.l+'</text>';
+    const c=spinCenter(i),h=spinSize(s)/2,[x0,y0]=pt(c-h,R),[x1,y1]=pt(c+h,R);
+    paths+='<path d="M'+R+' '+R+' L'+x0+' '+y0+' A'+R+' '+R+' 0 0 1 '+x1+' '+y1+' Z" fill="'+s.c+'" stroke="#1b2236" stroke-width="'+(s.jack?1:2)+'"/>';
+    const txt=(t,r,fs,col)=>{const [lx,ly]=pt(c,r);return '<text x="'+lx+'" y="'+ly+'" text-anchor="middle" dominant-baseline="middle" fill="'+col+'" font-size="'+fs+'" font-weight="900" transform="rotate('+c+' '+lx+' '+ly+')">'+t+'</text>'};
+    labels+=s.jack?txt('★',R*.86,11,'#8a4a00'):txt(s.a,R*.74,s.a.length>4?13:15,'#fff')+txt(s.b,R*.53,s.b.length>4?9.5:11,'#ffffffdd');
   });
   const free=spinReady();
-  const w=openModal((free?'':'<button class="mx" data-m="x">'+ic('close')+'</button>')+'<div class="mtitle">Lucky Spin</div><div class="wheelbox"><div class="pointer"></div><svg viewBox="0 0 220 220" class="wheel" id="wheel"><g>'+paths+labels+'</g><circle cx="110" cy="110" r="16" fill="#ffd54a" stroke="#1b2236" stroke-width="3"/></svg></div><button class="btn big '+(free?'green':'gem')+'" id="spinGo" data-m="go">'+(free?'Spin — free today':'Spin again '+priceTag({gems:20}))+'</button>',
+  const w=openModal((free?'':'<button class="mx" data-m="x">'+ic('close')+'</button>')+'<div class="mtitle">Lucky Spin</div><div class="wheelbox"><div class="pointer"></div><svg viewBox="0 0 220 220" class="wheel" id="wheel"><g>'+paths+labels+'</g><circle cx="110" cy="110" r="16" fill="#ffd54a" stroke="#1b2236" stroke-width="3"/></svg></div>'
+   +'<p class="jack">'+ic('star')+'<span>Land on the thin gold slice to win a <b>Legendary Chest</b></span></p>'
+   +'<button class="btn big '+(free?'green':'gem')+'" id="spinGo" data-m="go">'+(free?'Spin — free today':'Spin again '+priceTag({gems:20}))+'</button><button class="btn mini oddsb" data-m="odds">Odds</button>',
    {center:true,lock:free,on:(m,b,w)=>{
      if(m==='x'){if(!w._busy)closeModal(w);return}
+     if(m==='odds'){openModal('<div class="mtitle">Lucky Spin odds</div><div class="odds">'+SPIN.map(s=>'<div><span>'+(s.jack?'Legendary Chest (gold slice)':s.r.t==='box'?BOXES[s.r.id].name:s.a+' '+s.b)+'</span><b>'+(s.w/total*100).toFixed(1).replace('.0','')+'%</b></div>').join('')+'</div><button class="btn big" data-m="ok">Close</button>',{center:true,on:(m2,b2,w2)=>closeModal(w2)});return}
      if(m!=='go'||w._busy)return;
      const wasFree=spinReady();if(!wasFree&&!pay({gems:20}))return;
      w._busy=true;if(wasFree){A.spinDay=dayKey();save();refreshTop()}
      let r=Math.random()*total,idx=0;for(;idx<SPIN.length;idx++){r-=SPIN[idx].w;if(r<0)break}idx=Math.min(idx,SPIN.length-1);
      const wheel=w.querySelector('#wheel');w._turns=(w._turns||0)+1;
-     const target=w._turns*360*5+(360-idx*45);wheel.style.transition='transform 4s cubic-bezier(.12,.7,.1,1)';wheel.style.transform='rotate('+target+'deg)';
+     const room=spinSize(SPIN[idx])/2-2,jit=(Math.random()*2-1)*room;   // land somewhere inside the slice, never on its edge
+     const target=w._turns*360*5+(360-spinCenter(idx))-jit;wheel.style.transition='transform 4s cubic-bezier(.12,.7,.1,1)';wheel.style.transform='rotate('+target+'deg)';
      let tick=0;const iv=setInterval(()=>{sfx('hit');if(++tick>26)clearInterval(iv)},150);
-     setTimeout(()=>{clearInterval(iv);const got=grant([SPIN[idx].r]);closeModal(w);showRewards('You won!',got,()=>{render()})},4300);
+     setTimeout(()=>{clearInterval(iv);const got=grant([SPIN[idx].r]);closeModal(w);showRewards(SPIN[idx].jack?'JACKPOT!':'You won!',got,()=>{render()})},4300);
    }});
 }
 function tutorial(done){
@@ -624,12 +670,12 @@ function onBattleEnd(r){
   track('time',0);A.stats.time+=Math.round(r.time||0);
   const ch=CHAPTERS[r.ch-1],items=[];let title,sub='';
   const gm=goldMul();
-  if(r.quit){items.push({t:'gold',n:Math.round(r.gold*.25)});title='Battle abandoned';sub='Reached wave '+r.wave}
+  if(r.quit){items.push({t:'gold',n:Math.round(r.gold*.15)});title='Battle abandoned';sub='Reached wave '+r.wave}
   else if(r.win){
     track('wins',1);const prev=(A.chapters[r.ch]||{}).stars||0;
     A.chapters[r.ch]={stars:Math.max(prev,r.stars)};
     const newStars=Math.max(0,r.stars-prev);
-    items.push({t:'gold',n:Math.round(r.gold*.5)+Math.round((120*r.ch+50*r.stars)*gm)});
+    items.push({t:'gold',n:Math.round(r.gold*.3)+Math.round((120*r.ch+50*r.stars+(prev?0:150*r.ch))*gm)});   // first clear pays a bonus
     if(newStars)items.push({t:'gems',n:newStars*2*r.ch});
     if(!prev)items.push({t:'box',id:r.stars===3?'silver':'wood',n:1});else if(Math.random()<.5)items.push({t:'box',id:'wood',n:1});
     items.push({t:'xp',n:60*r.ch});
@@ -637,7 +683,7 @@ function onBattleEnd(r){
     if(r.ch<CHAPTERS.length&&!prev)sub+=' · Chapter '+(r.ch+1)+' unlocked';
     if(r.ch<CHAPTERS.length)A.sel=r.ch+1;   // home screen moves on to the next chapter
   }else{
-    items.push({t:'gold',n:Math.round(r.gold*.5)+Math.round(r.wave*5*r.ch*gm)});items.push({t:'xp',n:r.wave*4});title='Tower destroyed';sub='Reached wave '+r.wave+' of '+r.waves;
+    items.push({t:'gold',n:Math.round(r.gold*.2)+Math.round(r.wave*5*r.ch*gm)});items.push({t:'xp',n:r.wave*4});title='Tower destroyed';sub='Reached wave '+r.wave+' of '+r.waves;
   }
   const got=grant(items.filter(x=>x.n>0||x.t==='box'));save();
   if(r.quit){Game.toMenu();go('home');showRewards(title+' · '+sub,got);return}
@@ -683,7 +729,7 @@ function init(){
     ['wood','silver','golden','legend','mythic'].forEach(k=>t('box '+k,()=>{ACT.buybox({dataset:{id:k}});modals.slice().forEach(m=>{const o=m.querySelector('[data-m=open]');if(o)o.click()})}));
     t('deal',()=>ACT.deal({dataset:{i:0}}));t('pack',()=>ACT.pack({dataset:{g:20,n:2000}}));t('boost',()=>ACT.boost());t('cons',()=>ACT.buycons({dataset:{k:'head'}}));
     t('free',()=>ACT.free());t('spin',()=>{spinModal();modals[modals.length-1].querySelector('[data-m=go]').click()});
-    t('skin',()=>ACT.buyskin({dataset:{id:'golden',c:'gems'}}));t('weapon',()=>ACT.buyw({dataset:{k:'minigun',c:'gems'}}));t('upgrade',()=>wupModal('pistol'));
+    t('skin',()=>ACT.buyskin({dataset:{id:'golden',c:'gems'}}));t('weapon',()=>ACT.buyw({dataset:{k:'minigun',c:'gems'}}));t('upgrade',()=>{A.gold+=500;heroModal();modals[modals.length-1].querySelector('[data-m=up]').click()});
     t('odds',()=>oddsModal('golden'));t('profile',()=>profileModal());t('tut',()=>tutorial());
     ['hero','quests','store','events','home'].forEach(v=>t('view '+v,()=>go(v)));
     t('battle',()=>{Game.start(0);Game.ff(60*20);Game.cast(0);Game.cast(1);Game.cast(2);Game.ff(60*10)});

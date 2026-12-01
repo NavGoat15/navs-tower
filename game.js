@@ -43,9 +43,12 @@ const ET={
   boss   :{hp:1000,spd:20,dmg:55,rate:1.5,r:25,coin:400,color:'#4a1a10',pad:'#6a2a14',helm:'#2a2a30'}
 };
 const chHard=()=>CH.idx>=3?CH.idx-2:0;
-const hpMul=w=>(1+.1*(w+CH.base-1))*CH.hp*(1+.15*chHard());    // enemy HP at wave w of this chapter
-const dmgMul=w=>(1+.06*(w+CH.base-1))*(1+.1*chHard());         // enemy damage at wave w
-const lvMul=()=>hpMul(1)/.6;                                   // chapter power (1 in chapter 1): towers, abilities and walls grow with it
+const chPow=()=>(1+.2*(CH.idx-1))*CH.hp*(1+.15*chHard());       // enemy toughness at the start of this chapter
+const hpMul=w=>chPow()*(1+Math.min(.8,WAVEHP+WAVEHPC*CH.idx)*(w-1));   // climbs every wave: gently in early chapters, steeply later
+const dmgMul=w=>(1+.12*(CH.idx-1))*(1+.1*chHard())*(1+.07*(w-1));   // enemy damage at wave w
+const lag=()=>1/(1+LAG*Math.pow(CH.idx-1,LEXP));   // your defences grow a little slower than the enemy every chapter: hero upgrades close the gap
+const LEXP=1.6,LAG=.025,COINW=.03,COINC=.01,WAVEHP=.1,WAVEHPC=.02,COINM=.5;   // balance (tuned with the playtest bot): defence lag, coin growth per wave/chapter, enemy HP growth per wave, coins per kill
+const lvMul=()=>chPow()/.6*lag()*(1+.02*haveLv());   // chapter power (1 in chapter 1) for hero, towers and abilities; hero upgrades add 2% each
 const WALLS=[
   {name:'Wood Palisade',  hp:160, cost:0,   c1:'#8a5a2b',c2:'#5e3b1a',c3:'#b3813f',thorn:0},
   {name:'Stone Wall',     hp:380, cost:120, c1:'#8f9298',c2:'#5d6066',c3:'#b9bcc2',thorn:0},
@@ -77,27 +80,32 @@ const KINDS={archer:{name:'Archer Tower',ic:'bow',stat:archerStat,desc:'Fast arr
   tesla:{name:'Tesla Coil',ic:'bolt',stat:teslaStat,desc:'Lightning chains through several enemies at once.'}};
 const archerCost=l=>l===0?90:Math.round(80*Math.pow(1.7,l-1)/10)*10;
 const cannonCost=l=>l===0?220:Math.round(150*Math.pow(1.8,l-1)/10)*10;
-const upCost=(l,k)=>Math.round(50*Math.pow(1.55,l)*(1+.25*(WEAPONS[k||P.weapon].tier||0))/10)*10;
+const upCost=l=>Math.round(50*Math.pow(1.55,l)/10)*10;
+const abCost=l=>Math.round(200*Math.pow(1.9,l)/10)*10;      // ability upgrades (this battle only)
+const spikeCost=l=>Math.round(250*Math.pow(1.9,l)/10)*10;
+const spikeDps=l=>10*(1+.7*(l-1))*lvMul();                   // per second, to every enemy hacking at the gate
 const towerCost=l=>Math.round(100*Math.pow(1.8,l)/10)*10;
-const MAXUP=12,MAXTUR=5,MAXTOWER=5;
+const MAXUP=12,MAXTUR=8,MAXTOWER=5,MAXAB=5,MAXSPIKE=5;
 
 /* ============================ run state ============================ */
 const Acc=()=>App.A;
-const wup=k=>(Acc().wup&&Acc().wup[k])||{};   // permanent per-weapon upgrades bought in the Hero tab
+const wup=()=>Acc().hup||{};   // permanent hero upgrades bought in the Hero tab: they apply to every weapon
+const haveLv=()=>{const a=wup();return (a.dmg||0)+(a.rate||0)+(a.range||0)+(a.crit||0)};
 const save=()=>App.save();
 let CH=App.chapter(0);
 let HARD=0;   // 0..1: how far the weapon's permanent upgrades fall short of what this chapter expects (set when a battle starts)
 const hd=()=>HARD*Math.min(1,P.wave/3);   // the penalty ramps in over the first 3 waves, so there is time to build before it bites
 function newRun(consume){
   const a=Acc(),sw=a.weapons[a.startWeapon]?a.startWeapon:'pistol',cons=consume?App.takeConsumables():{};
-  return {coins:150+30*(CH.idx-1)+(cons.head?200:0),weapon:sw,owned:{[sw]:true},up:{},wall:1,tower:0,archers:[0,0,0,0,0,0],cannons:[0,0,0],akind:ARCHER_SLOTS.map(()=>'archer'),ckind:CANNON_SLOTS.map(()=>'cannon'),wave:1,shield:!!cons.shield};
+  return {coins:150+10*(CH.idx-1)+(cons.head?200:0),weapon:sw,owned:{[sw]:true},up:{dmg:0,rate:0,range:0},abl:[0,0,0],spike:0,wall:1,tower:0,archers:[0,0,0,0,0,0],cannons:[0,0,0],akind:ARCHER_SLOTS.map(()=>'archer'),ckind:CANNON_SLOTS.map(()=>'cannon'),wave:1,shield:!!cons.shield};
 }
 let P=newRun(false);
 // walls and keep grow with the chapter's enemy damage, so late chapters are not lost before the first wave
 const gateMax=()=>Math.round(WALLS[P.wall-1].hp*dmgMul(1));
 const towerMax=()=>Math.round((300+250*P.tower)*(P.shield?1.25:1)*dmgMul(1));
-const upOf=k=>P.up[k]||(P.up[k]={dmg:0,rate:0,range:0});   // training belongs to one weapon only
-const wstats=()=>{const w=WEAPONS[P.weapon],u=upOf(P.weapon),a=wup(P.weapon);return{dmg:w.dmg*(1+.3*u.dmg)*(1+.08*(a.dmg||0)),rate:w.rate*(1+.12*u.rate)*(1+.06*(a.rate||0)),range:w.range*(1+.06*u.range)*(1+.04*(a.range||0))}};
+const upOf=()=>P.up;   // battle training works with whichever weapon the hero holds
+// battle training and hero upgrades ADD together (they used to multiply and snowball); range grows slowly (+1% a level, +35% at most) so the hero cannot shoot enemies the moment they appear
+const wstats=()=>{const w=WEAPONS[P.weapon],u=upOf(),a=wup(),pw=chPow()/.6*lag();return{dmg:w.dmg*pw*(1+.15*u.dmg+.08*(a.dmg||0)),rate:w.rate*(1+.08*u.rate+.06*(a.rate||0)),range:w.range*Math.min(1.35,1+.01*u.range+.01*(a.range||0))}};
 
 /* ============================ state ============================ */
 const S={};
@@ -341,6 +349,7 @@ function buildBg(){
   const vc=vigC.getContext('2d');vigC.width=cv.width;vigC.height=Math.round(H*cv.width/W);vc.setTransform(k,0,0,k,0,0);
   const vg=vc.createRadialGradient(CX,CY+10,170,CX,CY+10,520);vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,'rgba(8,10,24,.5)');vc.fillStyle=vg;vc.fillRect(0,0,W,H);
   const lg=vc.createLinearGradient(0,0,W,H*.7);lg.addColorStop(0,'rgba(255,236,190,.13)');lg.addColorStop(.5,'rgba(255,236,190,0)');lg.addColorStop(1,'rgba(20,20,60,.12)');vc.fillStyle=lg;vc.fillRect(0,0,W,H);
+  if(CH.idx>20){vc.fillStyle='hsla('+((CH.idx*47)%360)+',70%,50%,.12)';vc.fillRect(0,0,W,H)}   // chapters 21-50 reuse the six landscapes with a colour tint
 }
 
 /* ============================ walls (cached per level) ============================ */
@@ -436,7 +445,7 @@ function buildWave(w){
   // light enemies lead and heavy ones follow (with jitter), so a wave builds up instead of opening on a knight wall
   const WT_={soldier:0,scout:.4,slinger:1,bomber:1.2,knight:1.6,shaman:1.6},key=new Map(q.map((t,i)=>[i,WT_[t]+rand(0,2.4)]));
   const ord=q.map((t,i)=>i).sort((a,b)=>key.get(b)-key.get(a)),q2=ord.map(i=>q[i]);q.length=0;q.push(...q2);
-  const pool=q.slice(),extra=Math.round(q.length*((CH.idx>=3?.04*(CH.idx-2):0)+.4*hd()));   // bigger swarms in late chapters and when under-upgraded
+  const pool=q.slice(),extra=Math.round(q.length*((CH.idx>=3?Math.min(1.2,.04*(CH.idx-2)):0)+.4*hd()));   // bigger swarms in late chapters and when under-upgraded
   for(let i=0;i<extra;i++){const k=(Math.random()*pool.length)|0;q.splice(Math.min(q.length,k+((Math.random()*3)|0)),0,pool[k])}   // near its own kind's place, keeping the light-to-heavy order
   // spawnQ is popped from the end, so whatever is unshifted last arrives last
   const nb=(w===CH.waves?Math.floor(CH.idx/3):(w%5===0?1+Math.floor(n/15):0))+Math.round(hd()*w/4);
@@ -457,7 +466,7 @@ function startWave(){
 }
 function spawnEnemy(type){
   const t=ET[type],n=P.wave+CH.base,m=hpMul(P.wave)*(1+.6*hd());   // under-upgraded: tougher, but still beatable with good play
-  const e={type,x:rand(26,W-26),y:OY-26,hp:t.hp*m,max:t.hp*m,spd:t.spd*(1+Math.min(.5,.012*n))*(1+.1*hd())*rand(.92,1.08),dmg:t.dmg*dmgMul(P.wave)*(1+.3*hd()),rate:t.rate,r:t.r,coin:t.coin*(1+.05*(n-1)),
+  const e={type,x:rand(26,W-26),y:OY-26,hp:t.hp*m,max:t.hp*m,spd:t.spd*(1+Math.min(.5,.012*n))*(1+.1*hd())*rand(.92,1.08),dmg:t.dmg*dmgMul(P.wave)*(1+.3*hd()),rate:t.rate,r:t.r,coin:t.coin*Math.max(COINM,1-.025*(CH.idx-1))*(1+COINW*(P.wave-1))*(1+COINC*(CH.idx-1)),
     ang:Math.PI/2,walk:rand(0,6),cd:rand(0,.5),swing:-1,swHit:false,off:rand(-20,20),inside:false,flash:0,vx:0,vy:0,healT:rand(1,2.5)};
   if(type==='boss'){e.x=CX;e.name=CH.boss;S.boss=e;S.banner={text:CH.boss.toUpperCase(),sub:'boss · enrages at half health',t:0,col:'#ff6a5e'};shake(5);sfx('over')}
   S.enemies.push(e);
@@ -494,7 +503,6 @@ function shake(a){S.shake=Math.max(S.shake,a)}
 
 /* ============================ combat ============================ */
 function nearestEnemy(x,y,range){let best=null,bd=1e9;for(const e of S.enemies){if(e.y<-6)continue;const d=Math.hypot(e.x-x,e.y-y)-e.r;if(d<=range&&d<bd){bd=d;best=e}}return best}
-const haveLv=()=>{const a=wup(P.weapon);return (a.dmg||0)+(a.rate||0)+(a.range||0)+(a.crit||0)};
 function hurt(e,dmg,ang,silent,crit){
   if(e.hp<=0)return;e.hp-=dmg;e.flash=.1;e.x+=Math.cos(ang)*1.2;e.y+=Math.sin(ang)*1.2;
   if(crit){S.run.crits++;App.track('crits',1)}
@@ -540,7 +548,7 @@ function zap(x,y,first,dmg,n,hop,crit){
 function shoot(){
   const p=S.pl,w=WEAPONS[P.weapon],st=wstats(),n=w.pellets,mz=MUZ[P.weapon]+4,pa=p.ang+Math.PI/2;
   if(w.kind==='arc'){
-    const mx=CX+Math.cos(p.ang)*mz,my=CY+Math.sin(p.ang)*mz,cr=Math.random()<.03+.02*(wup(P.weapon).crit||0);
+    const mx=CX+Math.cos(p.ang)*mz,my=CY+Math.sin(p.ang)*mz,cr=Math.random()<.03+.02*(wup().crit||0);
     let tgt=null,bd=.35;   // the enemy in range closest to the aim line
     for(const e of S.enemies){if(e.y<-6||Math.hypot(e.x-CX,e.y-CY)-e.r>st.range)continue;const da=Math.abs(angDiff(p.ang,Math.atan2(e.y-CY,e.x-CX)));if(da<bd){bd=da;tgt=e}}
     if(tgt)zap(mx,my,tgt,st.dmg*(cr?2:1),w.chain,95,cr);
@@ -548,7 +556,7 @@ function shoot(){
     p.recoil=1;p.flash=.06;sfx('shot','arc');return;
   }
   for(let i=0;i<n;i++){
-    const cr=Math.random()<.03+.02*(wup(P.weapon).crit||0),off=w.dual?(i?4.5:-4.5):0;
+    const cr=Math.random()<.03+.02*(wup().crit||0),off=w.dual?(i?4.5:-4.5):0;
     const mx=CX+Math.cos(p.ang)*mz+Math.cos(pa)*off,my=CY+Math.sin(p.ang)*mz+Math.sin(pa)*off;
     const a=n>1?p.ang+((i/(n-1))-.5)*w.spread*1.7+rand(-.05,.05):p.ang+rand(-w.spread,w.spread);
     const life=st.range+24;
@@ -696,13 +704,14 @@ function updateEnemies(dt){
         }
         else if(mode==='gate'&&gateAlive){S.gateHp=Math.max(0,S.gateHp-e.dmg);S.gateFlash=.12;sfx('gate');shake(1.6);
           const gx=clamp(e.x,CX-GATE_HALF,CX+GATE_HALF);sparks(gx,WT,-Math.PI/2,4,['#e8c98a','#fff','#b3813f'],110,.3);
-          if(wd.thorn>0){hurt(e,wd.thorn,-Math.PI/2,true);addText(e.x,e.y-e.r-10,'spikes','#ff9a9a',9)}}
+          if(wd.thorn>0){hurt(e,wd.thorn,-Math.PI/2,true);addText(e.x,e.y-e.r-10,'thorns','#ff9a9a',9)}}
         else if(mode==='tower'){S.towerHp-=e.dmg;S.towerFlash=.15;sfx('tower');shake(3);sparks(e.x+Math.cos(e.ang)*e.r,e.y+Math.sin(e.ang)*e.r,e.ang+Math.PI,4,['#ff6a5e','#fff'],120,.3);
           if(S.towerHp<=0){S.towerHp=0;gameOver();return}}
       }
       if(e.swing>=1)e.swing=-1;
     }
     e.vx=(e.x-ox)/dt;e.vy=(e.y-oy)/dt;
+    if(P.spike&&mode==='gate'&&inRange&&!t.ranged&&e.hp>0)hurt(e,spikeDps(P.spike)*dt,-Math.PI/2,true);
   }
   // separation
   const E=S.enemies;
@@ -776,17 +785,17 @@ function cast(i){
     if(!E.length)return false;
     const sc=E.map(e=>[E.filter(o=>Math.hypot(o.x-e.x,o.y-e.y)<60).length,e]).sort((a,b)=>b[0]-a[0]);
     const picks=[];for(const [,e] of sc){if(picks.every(p=>Math.hypot(p.x-e.x,p.y-e.y)>55))picks.push({x:e.x,y:e.y});if(picks.length>=3)break}
-    const dmg=(160+12*P.wave)*lvMul();   // grows with the chapter, or meteors stop mattering after chapter 5
+    const dmg=(160+12*P.wave)*lvMul()*(1+.35*P.abl[0]);   // grows with the chapter, or meteors stop mattering after chapter 5
     picks.forEach((p,k)=>S.meteors.push({x:p.x,y:p.y,t:-k*.25,dur:.8,dmg}));sfx('wave');
   }else if(i===1){
     if(!E.length)return false;
-    for(const e of S.enemies)e.slow=5;
+    for(const e of S.enemies)e.slow=5+P.abl[1];
     addP({kind:'ring',x:CX,y:CY,life:.6,size:330,color:'#9fe3ff'});addP({kind:'glow',x:CX,y:CY,life:.4,size:120,color:'#bfeaff'});
     for(const e of E)sparks(e.x,e.y,-Math.PI/2,5,['#bfeaff','#fff'],90,.5);
     sfx('buy');
   }else{
     if(S.gateHp>=gateMax()&&S.towerHp>=towerMax())return false;
-    S.gateHp=Math.min(gateMax(),S.gateHp+gateMax()*.3);S.towerHp=Math.min(towerMax(),S.towerHp+towerMax()*.25);
+    S.gateHp=Math.min(gateMax(),S.gateHp+gateMax()*(.3+.06*P.abl[2]));S.towerHp=Math.min(towerMax(),S.towerHp+towerMax()*(.25+.05*P.abl[2]));
     addP({kind:'ring',x:CX,y:CY,life:.6,size:120,color:'#7dff8a'});addText(CX,CY-50,'+REPAIR','#7dff8a',16);addText(CX,WT-40,'+GATE','#7dff8a',13);
     sparks(CX,CY,-Math.PI/2,12,['#7dff8a','#fff'],120,.6);sfx('clear');
   }
@@ -838,7 +847,7 @@ function update(dt){
   else if(S.state==='wave'){
     S.spawnT-=dt;
     if(S.spawnQ.length&&S.spawnT<=0){const nx=S.spawnQ.pop();spawnEnemy(nx);
-      S.spawnT=(nx==='boss'?2.5:Math.max(.28,1.4-(P.wave+CH.base)*.04)*rand(.7,1.2)/(1+.3*hd()))*(S.rush?.4:1);
+      S.spawnT=(nx==='boss'?2.5:Math.max(.2,1.4-(P.wave+CH.base)*.04)*rand(.7,1.2)/(1+.3*hd()))*(S.rush?.4:1);
       if(S.spawnQ[S.spawnQ.length-1]==='boss')S.spawnT+=2.5}   // a pause before the boss walks in
   }
   S.run.t+=dt;for(const a of S.ab)a.cd=Math.max(0,a.cd-dt);updatePlayer(dt);updateTurrets(dt);updateEnemies(dt);if(S.state==='over')return;updateMeteors(dt);updateAmb(dt);
@@ -972,6 +981,10 @@ function drawTower(){
 }
 function drawGate(){
   const c=ctx,x0=CX-GATE_HALF,w=GATE_HALF*2,y0=WT-3,h=WALL_T+6,wd=WALLS[P.wall-1],f=S.gateHp/gateMax();
+  if(P.spike){   // spike trap: a row of steel spikes in front of the gate, more of them per level
+    const n=6+P.spike*2,sp=(w+40)/n;
+    for(let i=0;i<n;i++){const x=x0-20+sp*(i+.5),y=y0-14-(i%2)*5;c.fillStyle='#2a2d33';c.beginPath();c.moveTo(x-3.5,y+4);c.lineTo(x,y-5);c.lineTo(x+3.5,y+4);c.fill();c.fillStyle='#c9ced8';c.beginPath();c.moveTo(x-1.5,y+2);c.lineTo(x,y-4);c.lineTo(x+.6,y+2);c.fill()}
+  }
   const st=shade(wd.c3,.1),sd=shade(wd.c2,-.25);
   /* stone arch frame */
   fillRR(c,x0-6,y0-6,w+12,8,2.5,st);c.strokeStyle=sd;c.lineWidth=1.2;rr(c,x0-6,y0-6,w+12,8,2.5);c.stroke();for(let i=0;i<6;i++){c.beginPath();c.moveTo(x0-3+i*(w+6)/5,y0-6);c.lineTo(x0-3+i*(w+6)/5,y0+2);c.stroke()}
@@ -1195,27 +1208,31 @@ function stat(label,v,max,cls=''){return '<div class="stat"><span>'+label+'</spa
 function renderShop(){
   const body=$('shopBody'),sc=body.scrollTop;let h='';
   if(shopTab==='warrior'){
-    h+='<h3>Training · '+WEAPONS[P.weapon].name+'</h3><div style="font-size:calc(11*var(--u));opacity:.65;margin:-4px 6px 8px">These upgrades only boost the '+WEAPONS[P.weapon].name+'. Every weapon is trained separately.</div>';
-    const uw=upOf(P.weapon),ups=[['dmg','burst','Damage','+30% per level'],['rate','bolt','Fire Rate','+12% per level'],['range','target','Range','+6% per level']];
+    h+='<h3>Training</h3><div style="font-size:calc(11*var(--u));opacity:.65;margin:-4px 6px 8px">Boosts your hero for this battle, whichever weapon you hold.</div>';
+    const uw=upOf(),ups=[['dmg','burst','Damage','+15% per level'],['rate','bolt','Fire Rate','+8% per level'],['range','target','Range','+1% per level']];
     for(const [k,icn,nm,ds] of ups){const l=uw[k];
-      h+='<div class="card"><div class="ico">'+ic(icn)+'</div><div class="mid"><b>'+nm+' <span style="opacity:.6;font-weight:600">Lv '+l+'</span></b><small>'+ds+' · '+WEAPONS[P.weapon].name+' only</small>'+pips(l,MAXUP)+'</div>'+btn('up',k,upCost(l),l>=MAXUP,'Up')+'</div>'}
+      h+='<div class="card"><div class="ico">'+ic(icn)+'</div><div class="mid"><b>'+nm+' <span style="opacity:.6;font-weight:600">Lv '+l+'</span></b><small>'+ds+'</small>'+pips(l,MAXUP)+'</div>'+btn('up',k,upCost(l),l>=MAXUP,'Up')+'</div>'}
+    h+='<h3>Abilities</h3>';
+    [['meteor','Meteor Strike','+35% damage'],['frost','Frost Nova','+1s freeze'],['repair','Repair','+6% gate, +5% tower']].forEach(([icn,nm,ds],i)=>{const l=P.abl[i];
+      h+='<div class="card"><div class="ico">'+ic(icn)+'</div><div class="mid"><b>'+nm+' <span style="opacity:.6;font-weight:600">Lv '+l+'</span></b><small>'+ds+' and 8% faster recharge per level</small>'+pips(l,MAXAB)+'</div>'+btn('ab',i,abCost(l),l>=MAXAB,'Up')+'</div>'});
     h+='<h3>Weapons</h3>';
     for(const k in WEAPONS){
       const w=WEAPONS[k],own=P.owned[k],eq=P.weapon===k,lock=!Acc().weapons[k];
-      h+='<div class="card '+(eq?'eq':'')+'" style="--tc:'+TIERCOL[w.tier||0]+'"><div class="ico"><img src="'+ICON[k]+'"></div><div class="mid"><b>'+w.name+(own&&Object.values(upOf(k)).some(v=>v)?' <span style="opacity:.6;font-weight:600">Lv '+Object.values(upOf(k)).reduce((a,v)=>a+v,0)+'</span>':'')+'</b><small>'+w.desc+'</small>'
+      h+='<div class="card '+(eq?'eq':'')+'" style="--tc:'+TIERCOL[w.tier||0]+'"><div class="ico"><img src="'+ICON[k]+'"></div><div class="mid"><b>'+w.name+'</b><small>'+w.desc+'</small>'
         +stat('Power',Math.sqrt(w.dmg*w.pellets),Math.sqrt(480))+stat('Speed',w.rate,18)+stat('Range',w.range,520)+'</div>'
         +(eq?'<button class="btn eqb" disabled>EQUIPPED</button>':own?'<button class="btn alt" data-act="equip" data-arg="'+k+'">Equip</button>':lock?'<button class="btn max" disabled>'+ic('lock')+'Hero tab</button>':btn('buy',k,w.cost,false))+'</div>';
     }
   }else{
     const wd=WALLS[P.wall-1],gm=gateMax(),rep=Math.ceil((gm-S.gateHp)/40)*10;
     h+='<h3>Walls &amp; Gate</h3>';
-    h+='<div class="card"><div class="ico">'+ic('wall')+'</div><div class="mid"><b>'+wd.name+' <span style="opacity:.6;font-weight:600">Lv '+P.wall+'</span></b><small>Gate HP '+Math.ceil(S.gateHp)+' / '+gm+(wd.thorn?' · spikes hurt attackers ('+wd.thorn+')':'')+'</small>'
+    h+='<div class="card"><div class="ico">'+ic('wall')+'</div><div class="mid"><b>'+wd.name+' <span style="opacity:.6;font-weight:600">Lv '+P.wall+'</span></b><small>Gate HP '+Math.ceil(S.gateHp)+' / '+gm+(wd.thorn?' · thorns hurt attackers ('+wd.thorn+')':'')+'</small>'
       +'<div class="bar hp" style="margin-top:5px"><i style="width:'+(S.gateHp/gm*100)+'%"></i></div></div>'
       +(P.wall<5?btn('wall','',WALLS[P.wall].cost,false,'Up'):btn('','',0,true))+'</div>';
-    if(P.wall<5)h+='<div style="font-size:calc(11*var(--u));opacity:.65;margin:-4px 6px 8px">Next: '+WALLS[P.wall].name+' — '+WALLS[P.wall].hp+' gate HP'+(WALLS[P.wall].thorn?' + spikes':'')+'</div>';
+    if(P.wall<5)h+='<div style="font-size:calc(11*var(--u));opacity:.65;margin:-4px 6px 8px">Next: '+WALLS[P.wall].name+' — '+fmt(Math.round(WALLS[P.wall].hp*dmgMul(1)))+' gate HP'+(WALLS[P.wall].thorn?' + thorns':'')+'</div>';
     h+='<div class="card"><div class="ico">'+ic('hammer')+'</div><div class="mid"><b>Repair Gate</b><small>'+(rep?'Restore to full HP':'Gate is in perfect shape')+'</small></div>'+(rep?btn('repairGate','',rep,false,'Fix'):'<button class="btn max" disabled>FULL</button>')+'</div>';
+    h+='<div class="card"><div class="ico">'+ic('burst')+'</div><div class="mid"><b>Spike Trap <span style="opacity:.6;font-weight:600">Lv '+P.spike+'</span></b><small>'+(P.spike?fmt(Math.round(spikeDps(P.spike)))+' damage/sec to every enemy at the gate':'Spikes in front of the gate hurt everyone attacking it')+'</small>'+pips(P.spike,MAXSPIKE)+'</div>'+btn('spike','',spikeCost(P.spike),P.spike>=MAXSPIKE,P.spike?'Up':'Build')+'</div>';
     const tm=towerMax(),trep=Math.ceil((tm-S.towerHp)/50)*10;
-    h+='<h3>The Keep</h3><div class="card"><div class="ico">'+ic('tower')+'</div><div class="mid"><b>Tower <span style="opacity:.6;font-weight:600">Lv '+(P.tower+1)+'</span></b><small>HP '+Math.ceil(S.towerHp)+' / '+tm+' · +250 HP per level</small><div class="bar hp" style="margin-top:5px"><i style="width:'+(S.towerHp/tm*100)+'%"></i></div></div>'+btn('towerUp','',towerCost(P.tower),P.tower>=MAXTOWER,'Up')+'</div>';
+    h+='<h3>The Keep</h3><div class="card"><div class="ico">'+ic('tower')+'</div><div class="mid"><b>Tower <span style="opacity:.6;font-weight:600">Lv '+(P.tower+1)+'</span></b><small>HP '+Math.ceil(S.towerHp)+' / '+tm+' · +'+fmt(Math.round(250*(P.shield?1.25:1)*dmgMul(1)))+' HP per level</small><div class="bar hp" style="margin-top:5px"><i style="width:'+(S.towerHp/tm*100)+'%"></i></div></div>'+btn('towerUp','',towerCost(P.tower),P.tower>=MAXTOWER,'Up')+'</div>';
     h+='<div class="card"><div class="ico">'+ic('heart')+'</div><div class="mid"><b>Repair Tower</b><small>'+(trep?'Restore to full HP':'Tower is at full health')+'</small></div>'+(trep?btn('repairTower','',trep,false,'Fix'):'<button class="btn max" disabled>FULL</button>')+'</div>';
     // an empty slot offers both tower kinds; a built one shows its kind and upgrades it
     const slotCards=(title,slots,lv,kinds,alt,act,cost)=>{h+='<h3>'+title+'</h3>';
@@ -1262,7 +1279,9 @@ function spend(c,btnEl){c=Math.round(c);if(P.coins<c){sfx('no');if(btnEl){btnEl.
 const ACTS={
   buy(k,b){const w=WEAPONS[k];if(Acc().weapons[k]&&spend(w.cost,b)){P.owned[k]=true;P.weapon=k}},
   equip(k){P.weapon=k;sfx('buy')},
-  up(k,b){const u=upOf(P.weapon),l=u[k];if(l<MAXUP&&spend(upCost(l),b))u[k]++},
+  up(k,b){const u=upOf(),l=u[k];if(l<MAXUP&&spend(upCost(l),b))u[k]++},
+  ab(i,b){i=+i;const l=P.abl[i];if(l<MAXAB&&spend(abCost(l),b)){P.abl[i]++;const a=S.ab[i];a.max=AB_MAX[i]*(1-.08*P.abl[i]);a.cd=Math.min(a.cd,a.max)}},
+  spike(_,b){if(P.spike<MAXSPIKE&&spend(spikeCost(P.spike),b))P.spike++},
   wall(_,b){if(P.wall<5&&spend(WALLS[P.wall].cost,b)){P.wall++;S.gateHp=gateMax();S.breached=false;wallC.length=0}},
   repairGate(_,b){const c=Math.ceil((gateMax()-S.gateHp)/40)*10;if(c>0&&spend(c,b)){S.gateHp=gateMax();S.breached=false}},
   towerUp(_,b){if(P.tower<MAXTOWER&&spend(towerCost(P.tower),b)){const m0=towerMax();P.tower++;S.towerHp+=towerMax()-m0}},
@@ -1322,7 +1341,7 @@ function start(ci){
   S.timer=10;mode='battle';frame.dataset.mode='battle';hudCoins=-1;hudWave='';hudBtn=null;
   App.track('battles',1);
   const need=App.needLv(CH.idx),have=haveLv();
-  S.banner={text:CH.name.toUpperCase(),sub:need&&have<need?'Swarm! Needs '+need+' upgrades (you have '+have+')':'Chapter '+CH.idx+' · '+CH.waves+' waves',t:0,col:need&&have<need?'#ff6a5e':'#ffd54a'};
+  S.banner={text:CH.name.toUpperCase(),sub:need&&have<need?'Hero too weak! Needs '+need+' hero upgrades (you have '+have+')':'Chapter '+CH.idx+' · '+CH.waves+' waves',t:0,col:need&&have<need?'#ff6a5e':'#ffd54a'};
 }
 function toMenu(){mode='menu';frame.dataset.mode='menu';closeShop();S.paused=false;$('pauseM').hidden=true}
 function quit(){
