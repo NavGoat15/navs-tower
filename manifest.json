@@ -1,6 +1,6 @@
 {
-  "name": "Keep Defender",
-  "short_name": "Keep Defender",
+  "name": "Navs Tower",
+  "short_name": "Navs Tower",
   "description": "Defend your castle from waves of enemies. Build towers, aim your hero and survive.",
   "start_url": "./index.html",
   "scope": "./",

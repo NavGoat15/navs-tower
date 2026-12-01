@@ -1,6 +1,6 @@
 {
-  "appId": "com.keepdefender.game",
-  "appName": "Keep Defender",
+  "appId": "com.navstower.game",
+  "appName": "Navs Tower",
   "webDir": "www",
   "backgroundColor": "#0d1330",
   "ios": { "contentInset": "always", "backgroundColor": "#0d1330" },

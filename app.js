@@ -1,9 +1,9 @@
-/* Keep Defender — app layer: account, chapters, quests, store, hero, events.
+/* Navs Tower — app layer: account, chapters, quests, store, hero, events.
    Loaded before game.js, which reads window.App at startup. */
 (()=>{
 'use strict';
 const $=id=>document.getElementById(id);
-const KEY='keepDefender.app.v1';
+const KEY='navsTower.app.v1',OLD_KEY='keepDefender.app.v1';   // the game was called Keep Defender; old saves move over on first load
 const DAY=864e5;
 const dayKey=(d=new Date())=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const yesterdayKey=()=>dayKey(new Date(Date.now()-DAY));
@@ -143,13 +143,14 @@ const fresh=()=>({
   settings:{sound:true,haptics:true},seenTutorial:false,created:Date.now()
 });
 let A;
-try{const s=JSON.parse(localStorage.getItem(KEY));A=s&&s.v===3?Object.assign(fresh(),s):fresh()}catch(e){A=fresh()}
+try{const s=JSON.parse(localStorage.getItem(KEY)||localStorage.getItem(OLD_KEY));A=s&&s.v===3?Object.assign(fresh(),s):fresh()}catch(e){A=fresh()}
 if(A.grant1m){A.gold=(A.gold||0)-1e6;delete A.grant1m}   // early test builds gave every account 1,000,000 gold
 if(A.grant500){A.gems=(A.gems||0)-500;delete A.grant500}   // ...and 500 gems
 A.gold=Math.max(0,Math.round((A.gold||0)/10)*10);A.gems=Math.max(0,Math.round(A.gems||0));   // older saves may hold odd amounts
 let dirty=false;
 let noSave=false;
 function save(){if(noSave)return;A.gold=Math.max(0,Math.round((A.gold||0)/10)*10);A.gems=Math.max(0,Math.round(A.gems||0));try{localStorage.setItem(KEY,JSON.stringify(A))}catch(e){}dirty=false}
+try{if(!localStorage.getItem(KEY)&&localStorage.getItem(OLD_KEY))save()}catch(e){}   // move an old Keep Defender save to the new name right away
 const skinsOwned=()=>Object.keys(A.skins).length;
 const stat=k=>k==='skinsOwned'?skinsOwned():(A.stats[k]||0);
 const chUnlocked=i=>i===1||((A.chapters[i-1]||{}).stars||0)>0;

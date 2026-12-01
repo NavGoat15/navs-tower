@@ -1,4 +1,4 @@
-/* Keep Defender icon set: two-tone filled SVGs with a dark outline, replacing emoji so every screen shares one look.
+/* Navs Tower icon set: two-tone filled SVGs with a dark outline, replacing emoji so every screen shares one look.
    Loaded first; app.js and game.js call ic(name) to get the markup. */
 (()=>{
 const O='stroke="#1b1408" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"';
