@@ -416,15 +416,69 @@ function makeWall(l){
 }
 
 /* ============================ weapon icons ============================ */
+// side-view SVG art for menus (in battle the small top-down drawGun is used)
 const ICON={};
 const TIERCOL=['#9aa7b5','#7bd86a','#5ab0ff','#a06bff','#ff9a3c','#ff5d5d','#36e0d0','#ffd54a','#ff5ac8','#b36bff'];
+const GUNART=(()=>{
+  const O='stroke="#111318" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"';
+  const r=(x,y,w,h,rx,f)=>'<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="'+rx+'" fill="'+f+'" '+O+'/>'+(h>=8?'<rect x="'+(x+2)+'" y="'+(y+2)+'" width="'+Math.max(0,w-4)+'" height="'+Math.min(4,h/4)+'" rx="'+Math.min(2,rx)+'" fill="#fff" opacity=".28"/>':'');
+  const p=(d,f)=>'<path d="'+d+'" fill="'+f+'" '+O+'/>';
+  const c=(x,y,rad,f)=>'<circle cx="'+x+'" cy="'+y+'" r="'+rad+'" fill="'+f+'" '+O+'/>';
+  const glow=(x,y,rad,f)=>'<circle cx="'+x+'" cy="'+y+'" r="'+rad+'" fill="'+f+'"/>';
+  const ln=(d,col,w)=>'<path d="'+d+'" fill="none" stroke="#111318" stroke-width="'+(w+2.4)+'" stroke-linecap="round" stroke-linejoin="round"/><path d="'+d+'" fill="none" stroke="'+col+'" stroke-width="'+w+'" stroke-linecap="round" stroke-linejoin="round"/>';
+  const guard=(x,y)=>'<path d="M'+x+' '+y+' q2 14 18 10 l0 -10" fill="none" stroke="#111318" stroke-width="3.4" stroke-linecap="round"/>';
+  const grip=(x,y,col)=>p('M'+x+' '+y+' h15 l-4 28 h-15 z',col);
+  const pistol=(acc,dx=0,dy=0)=>'<g transform="translate('+dx+' '+dy+')">'+grip(70,50,'#2b2f36')+guard(86,52)+r(64,46,80,8,2,'#3a3f48')+r(146,33,10,9,2,'#4a4f58')+r(60,30,88,18,3,'#2f343c')+
+    [0,1,2,3,4].map(i=>'<path d="M'+(68+i*5)+' 34v10" stroke="#111318" stroke-width="1.6"/>').join('')+r(100,33,40,5,2,acc)+r(66,25,7,5,1,'#111318')+r(138,25,5,5,1,'#111318')+'</g>';
+  return{
+    pistol:()=>pistol('#b5bec8'),
+    dual:()=>'<g opacity=".95" transform="translate(-14 -16) scale(.95)">'+pistol('#e0b73c')+'</g>'+pistol('#e0b73c',6,14),
+    shotgun:()=>p('M14 48 L62 40 L66 58 L34 70 L12 70 Z','#8a5a2c')+'<path d="M20 60 L56 50" stroke="#5e3b1a" stroke-width="2"/>'+grip(64,54,'#6a4424')+guard(74,56)+
+      r(60,38,42,20,3,'#2b2f36')+r(100,49,78,7,2,'#3a3f48')+r(100,39,88,8,2,'#5a606a')+r(116,46,40,14,4,'#9a6330')+
+      [0,1,2,3].map(i=>'<path d="M'+(122+i*8)+' 48v10" stroke="#5e3b1a" stroke-width="2"/>').join('')+c(185,37,2.4,'#ffd54a'),
+    smg:()=>ln('M58 40 H26 V58 L58 52','#555d68',4)+r(18,36,9,26,3,'#2f343c')+grip(70,52,'#2f343c')+guard(84,54)+p('M102 52 h13 l5 32 h-13 z','#555d68')+
+      r(54,32,84,22,5,'#3a404a')+r(60,27,46,6,2,'#ff9a3c')+r(136,38,26,9,2,'#8c929b')+r(160,35,8,15,2,'#2f343c')+'<path d="M112 38h18" stroke="#111318" stroke-width="2"/>',
+    ar:()=>p('M14 40 L58 38 L58 56 L22 64 L14 62 Z','#3a3f48')+grip(70,52,'#2d3139')+guard(84,54)+p('M98 52 h14 l8 28 h-14 z','#4a4f58')+
+      r(56,34,66,20,3,'#2d3139')+r(62,27,48,7,2,'#59606b')+r(98,21,9,7,1,'#ff9a3c')+r(120,36,44,15,4,'#3a3f48')+
+      [0,1,2,3].map(i=>'<rect x="'+(126+i*9)+'" y="40" width="5" height="7" rx="2" fill="#111318"/>').join('')+r(162,40,22,6,2,'#8c929b')+r(181,37,9,12,2,'#555')+r(160,28,4,9,1,'#555'),
+    sniper:()=>ln('M150 50 L162 82 M150 50 L138 82','#555',3)+p('M8 42 L70 40 L74 58 L58 58 L42 68 L10 68 Z','#4a5c3c')+'<ellipse cx="50" cy="55" rx="8" ry="4" fill="#111318"/>'+
+      r(68,40,56,14,3,'#2d3139')+r(122,43,64,6,2,'#7a808a')+r(184,40,10,12,2,'#333')+r(90,54,14,10,2,'#2d3139')+c(80,58,3.4,'#9aa1ab')+
+      r(86,32,6,9,1,'#15181d')+r(112,32,6,9,1,'#15181d')+r(70,24,64,10,4,'#15181d')+r(64,21,14,15,4,'#1f242b')+r(128,20,16,17,4,'#1f242b')+'<rect x="141" y="22" width="3" height="13" fill="#7fd0ff"/>',
+    crossbow:()=>p('M8 46 L80 42 L80 56 L24 66 L8 62 Z','#8a5a2c')+grip(68,54,'#6a4424')+r(78,43,84,9,2,'#4a2f18')+r(100,31,32,12,3,'#7a4a22')+
+      '<path d="M140 12 L104 47 L140 84" fill="none" stroke="#e8dcc0" stroke-width="1.8"/>'+ln('M138 10 Q162 48 138 86','#3f5a30',6)+
+      r(98,45,78,3,1,'#cfd5dc')+p('M174 41 L192 46.5 L174 52 Z','#d83a2e')+p('M98 46 L90 40 L94 46.5 L90 53 Z','#d83a2e'),
+    cryo:()=>r(28,38,24,18,5,'#2a4a6a')+grip(64,54,'#2a4a6a')+r(48,32,96,26,10,'#d8f1ff')+r(58,40,72,8,4,'#5ec8ff')+glow(94,44,3,'#fff')+
+      r(70,16,36,14,6,'#8fdcff')+'<path d="M76 20h24" stroke="#fff" stroke-width="2" opacity=".7"/>'+r(142,38,22,14,3,'#4a7aa0')+p('M162 34 L194 45 L162 56 Z','#bfeaff')+'<path d="M166 40 L184 45" stroke="#fff" stroke-width="2"/>',
+    flame:()=>r(14,26,32,48,14,'#c43b2a')+r(14,40,32,6,1,'#7a1f16')+'<rect x="20" y="30" width="6" height="36" rx="3" fill="#fff" opacity=".3"/>'+ln('M30 74 Q52 92 70 58','#2d3139',4)+
+      grip(70,54,'#2d3139')+r(56,38,76,18,4,'#3a3f48')+p('M126 58 h12 l-3 18 h-12 z','#3a3f48')+r(130,40,40,12,3,'#888')+r(166,36,10,20,3,'#444')+
+      '<path d="M178 46 Q186 36 194 46 Q186 56 178 46Z" fill="#ffb347"/><path d="M180 46 Q186 41 190 46 Q186 51 180 46Z" fill="#fff3b0"/>',
+    minigun:()=>ln('M40 30 Q60 8 82 30','#555d68',5)+r(26,28,46,44,8,'#4a5a2a')+r(70,32,26,36,4,'#2d3139')+
+      r(94,32,88,8,3,'#a8aeb6')+r(94,46,88,8,3,'#c7ccd4')+r(94,60,88,8,3,'#8a8f98')+r(112,28,8,44,2,'#444')+r(158,28,8,44,2,'#444')+r(180,29,7,42,2,'#555')+
+      ln('M48 72 Q50 88 72 92','#8a6a2a',5)+[0,1,2,3].map(i=>'<rect x="'+(50+i*6)+'" y="'+(78+i*3)+'" width="4" height="9" rx="1.5" fill="#e0b73c" stroke="#111318" stroke-width="1.2"/>').join(''),
+    rocket:()=>grip(72,54,'#3a4524')+grip(112,54,'#3a4524')+r(12,36,16,26,3,'#3a4524')+r(24,40,140,18,6,'#5a6a38')+r(150,40,6,18,1,'#ffd54a')+r(84,26,22,14,3,'#2d3139')+c(103,33,2.6,'#7fd0ff')+
+      p('M160 40 L176 34 Q198 49 176 64 L160 58 Z','#6e7e48')+c(191,49,4,'#e2514b'),
+    arc:()=>r(28,38,22,18,5,'#3a3020')+grip(64,54,'#3a3020')+r(46,34,88,24,7,'#6a5a3a')+[0,1,2,3].map(i=>r(64+i*14,28,8,36,3,'#c89a3a')).join('')+
+      ln('M132 40 L170 30 M132 52 L170 62','#8c929b',4)+glow(178,46,16,'rgba(150,220,255,.35)')+c(178,46,9,'#bfe9ff')+glow(178,46,4,'#fff')+
+      '<path d="M170 32 L176 40 L168 46 L176 52 L170 60" fill="none" stroke="#fff" stroke-width="2"/>',
+    laser:()=>r(14,38,30,20,5,'#2a3a5a')+grip(66,54,'#2a3a5a')+p('M122 56 h12 l-3 22 h-12 z','#2a3a5a')+r(40,32,112,26,10,'#c8d4e8')+r(46,48,100,8,3,'#2a3a5a')+
+      r(58,38,72,6,3,'#ff4d6d')+glow(94,41,2,'#fff')+r(78,22,38,9,4,'#2a3a5a')+r(150,38,30,14,4,'#5a6a8a')+glow(186,45,9,'rgba(255,77,109,.35)')+c(184,45,5,'#ff4d6d'),
+    railgun:()=>r(8,38,22,22,4,'#2a2f3a')+grip(60,58,'#2a2f3a')+r(26,32,66,32,6,'#3a4a5a')+r(84,30,110,7,3,'#8fe8ff')+r(84,59,110,7,3,'#8fe8ff')+
+      glow(140,48,10,'rgba(140,240,255,.35)')+r(84,45,106,6,3,'#fff')+r(96,24,7,48,2,'#5ef2ff')+r(110,24,7,48,2,'#5ef2ff')+r(124,24,7,48,2,'#5ef2ff'),
+    plasma:()=>r(14,34,26,26,6,'#3a2a5a')+grip(62,60,'#3a2a5a')+r(36,26,108,40,14,'#5a3a9a')+r(50,20,50,8,3,'#7affc8')+glow(92,46,16,'rgba(122,255,200,.35)')+c(92,46,11,'#7affc8')+glow(92,46,5,'#fff')+
+      r(142,34,26,24,6,'#2a2040')+glow(178,46,16,'rgba(122,255,200,.4)')+c(178,46,10,'#7affc8')+glow(178,46,4.5,'#fff'),
+    void:()=>p('M8 40 L40 38 L40 58 L18 62 L4 70 L10 56 Z','#1a0f2a')+grip(62,56,'#1a0f2a')+p('M110 38 Q150 30 186 6 Q170 30 128 40 Z','#b064ff')+
+      r(36,36,96,22,6,'#2a1646')+r(48,32,70,4,2,'#b064ff')+r(48,58,70,4,2,'#b064ff')+glow(84,47,12,'rgba(224,168,255,.4)')+c(84,47,7,'#e0a8ff')+
+      p('M130 38 L196 47 L130 56 Z','#4a2a7a')+'<path d="M134 47 H184" stroke="#e0a8ff" stroke-width="2"/>'
+  };
+})();
 function makeIcons(){
   for(const k in WEAPONS){
-    const W=WEAPONS[k],col=TIERCOL[W.tier||0],c=document.createElement('canvas');c.width=384;c.height=192;const x=c.getContext('2d');
-    const g=x.createRadialGradient(192,96,6,192,96,150);g.addColorStop(0,col+'dd');g.addColorStop(.6,col+'55');g.addColorStop(1,col+'00');x.fillStyle=g;x.fillRect(0,0,384,192);
-    x.strokeStyle=col+'55';x.lineWidth=2;x.beginPath();x.ellipse(192,96,120,56,-.14,0,6.283);x.stroke();
-    const sc=Math.min(11,330/(W.len+16));x.translate(192,96);x.rotate(-.14);x.translate(-(W.len-14)/2*sc,0);x.scale(sc,sc);
-    x.shadowColor='#fff';x.shadowBlur=3;drawGun(x,k,0);x.shadowColor=col;x.shadowBlur=18;drawGun(x,k,0);x.shadowBlur=0;ICON[k]=c.toDataURL();
+    const col=TIERCOL[WEAPONS[k].tier||0];
+    const svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 100"><defs><radialGradient id="g"><stop offset="0" stop-color="'+col+'" stop-opacity=".85"/><stop offset=".6" stop-color="'+col+'" stop-opacity=".3"/><stop offset="1" stop-color="'+col+'" stop-opacity="0"/></radialGradient>'+
+      '<filter id="f" x="-20%" y="-30%" width="140%" height="160%"><feDropShadow dx="0" dy="0" stdDeviation="2.5" flood-color="'+col+'"/></filter></defs>'+
+      '<ellipse cx="100" cy="50" rx="100" ry="50" fill="url(#g)"/><ellipse cx="100" cy="50" rx="64" ry="30" fill="none" stroke="'+col+'" stroke-opacity=".4" stroke-width="1.2" transform="rotate(-8 100 50)"/>'+
+      '<g filter="url(#f)">'+GUNART[k]()+'</g></svg>';
+    ICON[k]='data:image/svg+xml,'+encodeURIComponent(svg);
   }
 }
 
