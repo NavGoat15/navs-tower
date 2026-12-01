@@ -1,7 +1,7 @@
 (()=>{
 'use strict';
 /* ============================ constants ============================ */
-const W=390,H=844;
+const W=390;let H=844,VH=844,OY=0; // VH: visible height (follows the phone), H: world height, OY: world rows cropped off the top on short phones
 const CX=195,CY=540;                 // tower / player (low on screen so enemies have room to march)
 const WL=85,WR=305,WT=430,WB=650;    // compound outer rect
 const WALL_T=16,GATE_HALF=26,TOWER_R=32;
@@ -122,8 +122,11 @@ let dpr=1,kScale=1;
 function resize(){
   const vw=innerWidth,vh=innerHeight;let w,h;
   const desktop=vw/vh>.62;
-  if(desktop){h=Math.min(vh-28,920);w=h*W/H;frame.classList.add('phone')}
-  else{frame.classList.remove('phone');w=vw;h=w*H/W;if(h>vh){h=vh;w=h*W/H}}
+  if(desktop){VH=844;h=Math.min(vh-28,920);w=h*W/VH;frame.classList.add('phone')}
+  // fill the phone: width stays 390 units, height stretches to the screen (clamped so the layout still fits)
+  else{frame.classList.remove('phone');VH=Math.round(Math.min(1000,Math.max(640,W*vh/vw)));w=vw;h=w*VH/W;if(h>vh){h=vh;w=h*W/VH}}
+  H=Math.max(VH,840);OY=H-VH; // short phones: crop empty grass off the top so the castle keeps clear of the bottom buttons
+  document.documentElement.style.setProperty('--H',VH+'px');
   frame.style.width=w+'px';frame.style.height=h+'px';
   kScale=w/W;document.documentElement.style.setProperty('--u',kScale+'px');frame.style.setProperty('--k',kScale);
   dpr=Math.min(window.devicePixelRatio||1,3);
@@ -266,7 +269,7 @@ const rack=(c,x,y)=>{ell(c,x+2,y+8,18,4,'rgba(0,0,0,.3)');fillRR(c,x-17,y-3,34,7
 const dummy=(c,x,y)=>{ell(c,x+2,y+11,12,4.5,'rgba(0,0,0,.3)');fillRR(c,x-1.8,y-12,3.6,24,1.5,'#6a4424');fillRR(c,x-12,y-6,24,4.5,2,'#6a4424');blob(c,x,y-1,9.5,'#d8c07a');circ(c,x,y-1,6.5,'#e6e0d0');circ(c,x,y-1,4.2,'#d03a32');circ(c,x,y-1,1.8,'#fff');c.strokeStyle='#5a3a1c';c.lineWidth=1.2;c.beginPath();c.arc(x,y-1,9.5,0,7);c.stroke()};
 function buildBg(){
   const th=thm(),W2=W,H2=H;
-  bg.width=cv.width;bg.height=cv.height;const c=bg.getContext('2d'),k=bg.width/W;c.setTransform(k,0,0,k,0,0);
+  bg.width=cv.width;bg.height=Math.round(H*cv.width/W);const c=bg.getContext('2d'),k=bg.width/W;c.setTransform(k,0,0,k,0,0);
   const rnd=mulberry(11+(CH.idx||1)*7);
   /* ground: gradient + soft light/dark patches + crisp grass tufts */
   let g=c.createLinearGradient(0,0,0,H);g.addColorStop(0,shade(th.g1,.07));g.addColorStop(1,shade(th.g2,-.05));c.fillStyle=g;c.fillRect(0,0,W,H);
@@ -332,7 +335,7 @@ function buildBg(){
   /* road-side torch posts (flames are animated later) */
   for(const sx of[-1,1]){const x=CX+sx*64,y=WT-30;ell(c,x+3,y+10,7,3,'rgba(0,0,0,.3)');fillRR(c,x-2,y-14,4,26,1.5,'#5a3a1c');circ(c,x,y-16,5.5,'#2f3238');circ(c,x,y-16,3.6,'#12141a')}
   /* lighting is a separate overlay */
-  const vc=vigC.getContext('2d');vigC.width=cv.width;vigC.height=cv.height;vc.setTransform(k,0,0,k,0,0);
+  const vc=vigC.getContext('2d');vigC.width=cv.width;vigC.height=Math.round(H*cv.width/W);vc.setTransform(k,0,0,k,0,0);
   const vg=vc.createRadialGradient(CX,CY+10,170,CX,CY+10,520);vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,'rgba(8,10,24,.5)');vc.fillStyle=vg;vc.fillRect(0,0,W,H);
   const lg=vc.createLinearGradient(0,0,W,H*.7);lg.addColorStop(0,'rgba(255,236,190,.13)');lg.addColorStop(.5,'rgba(255,236,190,0)');lg.addColorStop(1,'rgba(20,20,60,.12)');vc.fillStyle=lg;vc.fillRect(0,0,W,H);
 }
@@ -340,7 +343,7 @@ function buildBg(){
 /* ============================ walls (cached per level) ============================ */
 const wallC=[];
 function makeWall(l){
-  const cw=document.createElement('canvas');cw.width=cv.width;cw.height=cv.height;const c=cw.getContext('2d'),k=cw.width/W;c.setTransform(k,0,0,k,0,0);
+  const cw=document.createElement('canvas');cw.width=cv.width;cw.height=Math.round(H*cv.width/W);const c=cw.getContext('2d'),k=cw.width/W;c.setTransform(k,0,0,k,0,0);
   const Wd=WALLS[l-1],T=WALL_T,rn=mulberry(100+l),hi=shade(Wd.c3,.1),lo=shade(Wd.c2,-.2),mid=Wd.c1;
   const segs=[[WL,WT,CX-GATE_HALF-WL,T,'n'],[CX+GATE_HALF,WT,WR-CX-GATE_HALF,T,'n'],[WL,WB-T,WR-WL,T,'s'],[WL,WT,T,WB-WT,'w'],[WR-T,WT,T,WB-WT,'e']];
   const corners=[[WL,WT],[WR,WT],[WL,WB],[WR,WB]];
@@ -451,7 +454,7 @@ function startWave(){
 }
 function spawnEnemy(type){
   const t=ET[type],n=P.wave+CH.base,m=hpMul(P.wave)*(1+.6*hd());   // under-upgraded: tougher, but still beatable with good play
-  const e={type,x:rand(26,W-26),y:-26,hp:t.hp*m,max:t.hp*m,spd:t.spd*(1+Math.min(.5,.012*n))*(1+.1*hd())*rand(.92,1.08),dmg:t.dmg*dmgMul(P.wave)*(1+.3*hd()),rate:t.rate,r:t.r,coin:t.coin*(1+.05*(n-1)),
+  const e={type,x:rand(26,W-26),y:OY-26,hp:t.hp*m,max:t.hp*m,spd:t.spd*(1+Math.min(.5,.012*n))*(1+.1*hd())*rand(.92,1.08),dmg:t.dmg*dmgMul(P.wave)*(1+.3*hd()),rate:t.rate,r:t.r,coin:t.coin*(1+.05*(n-1)),
     ang:Math.PI/2,walk:rand(0,6),cd:rand(0,.5),swing:-1,swHit:false,off:rand(-20,20),inside:false,flash:0,vx:0,vy:0,healT:rand(1,2.5)};
   if(type==='boss'){e.x=CX;e.name=CH.boss;S.boss=e;S.banner={text:CH.boss.toUpperCase(),sub:'boss · enrages at half health',t:0,col:'#ff6a5e'};shake(5);sfx('over')}
   S.enemies.push(e);
@@ -1131,12 +1134,12 @@ function drawParts(){
 }
 function drawBanner(){
   const b=S.banner;if(!b)return;const c=ctx,a=b.t<.3?b.t/.3:b.t>2?Math.max(0,(2.4-b.t)/.4):1,sc=b.t<.3?1.4-b.t/.3*.4:1;
-  c.save();c.globalAlpha=a;c.translate(CX,200);c.scale(sc,sc);c.textAlign='center';c.textBaseline='middle';
+  c.save();c.globalAlpha=a;c.translate(CX,200+OY);c.scale(sc,sc);c.textAlign='center';c.textBaseline='middle';
   c.font='900 38px -apple-system,Arial,sans-serif';{const w=c.measureText(b.text).width;if(w>300)c.font='900 '+Math.floor(38*300/w)+'px -apple-system,Arial,sans-serif'}c.lineWidth=7;c.strokeStyle='rgba(0,0,0,.75)';c.lineJoin='round';c.strokeText(b.text,0,0);c.fillStyle=b.col;c.fillText(b.text,0,0);
   c.font='700 15px -apple-system,Arial,sans-serif';c.lineWidth=4;c.strokeText(b.sub,0,30);c.fillStyle='#fff';c.fillText(b.sub,0,30);c.restore();
 }
 function render(){
-  const c=ctx,k=cv.width/W;c.setTransform(k,0,0,k,0,0);
+  const c=ctx,k=cv.width/W;c.setTransform(k,0,0,k,0,-OY*k);
   const sh=S.shake;if(sh>0)c.translate(rand(-sh,sh)*.5,rand(-sh,sh)*.5);
   c.drawImage(bg,0,0,W,H);
   for(const d of S.decals){const a=Math.max(0,1-d.t/7)*.45;ell(c,d.x,d.y,d.r,d.r*.8,'rgba(20,15,10,'+a+')')}
@@ -1271,7 +1274,7 @@ $('closeShop').addEventListener('click',closeShop);
 $('shop').addEventListener('pointerdown',e=>{if(e.target===$('shop'))closeShop()});
 
 /* ============================ input ============================ */
-function toLogical(e){const r=cv.getBoundingClientRect();return[(e.clientX-r.left)/r.width*W,(e.clientY-r.top)/r.height*H]}
+function toLogical(e){const r=cv.getBoundingClientRect();return[(e.clientX-r.left)/r.width*W,(e.clientY-r.top)/r.height*VH+OY]}
 function hitUI(x,y){
   if(Math.hypot(x-CX,y-CY)<TOWER_R+6)return'warrior';   // tap your hero to open the shop
   for(let i=0;i<ARCHER_SLOTS.length;i++)if(Math.hypot(x-ARCHER_SLOTS[i].x,y-ARCHER_SLOTS[i].y)<20)return{kind:'archer',i};

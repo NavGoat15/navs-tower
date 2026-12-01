@@ -9,7 +9,7 @@
 #frame[data-mode=menu] #shop,#frame[data-mode=menu] #slotM,#frame[data-mode=menu] #pauseM{display:none!important}
 #frame[data-mode=battle] #app{display:none}
 
-#app,#overlay{position:absolute;left:0;top:0;width:390px;height:844px;zoom:var(--k,1);color:var(--ink)}
+#app,#overlay{position:absolute;left:0;top:0;width:390px;height:var(--H,844px);zoom:var(--k,1);color:var(--ink)}
 #app{z-index:10;background:radial-gradient(120% 70% at 50% -10%,#26335c 0%,var(--bg) 60%),var(--bg);display:flex;flex-direction:column;overflow:hidden}
 #overlay{z-index:30;pointer-events:none}
 #app *,#overlay *{touch-action:manipulation}
@@ -800,3 +800,12 @@ h3.sh::after{background:linear-gradient(90deg,#ffffff66,#fff0)}
 #tGemsBtn .plus{width:22px;height:22px;margin-left:5px}
 /* abilities: a row at the bottom right, just above the Start Wave button and below the castle */
 #abils{top:auto;bottom:calc(98*var(--u));right:calc(12*var(--u));flex-direction:row;gap:calc(10*var(--u))}
+
+/* v7 full screen: the status bar is see-through, so keep top/bottom controls clear of the notch and home bar */
+#topbar{padding-top:max(30px,calc(env(safe-area-inset-top) + 4px))}
+#hud{top:max(0px,calc(env(safe-area-inset-top) - 22px))}
+#nav{padding-bottom:max(22px,env(safe-area-inset-bottom))}
+/* short phones (iPhone SE, Safari with bars): shrink the home tile so START stays above the nav */
+@media (min-aspect-ratio:10/19) and (max-aspect-ratio:31/50){
+  .htitle{margin-top:2px}.hstage{margin-top:12px}.htile{width:176px;height:176px}.hinfo{margin:8px 0 6px}
+}
