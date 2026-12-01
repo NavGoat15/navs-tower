@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <defs>
+    <radialGradient id="sky" cx="50%" cy="22%" r="85%">
+      <stop offset="0" stop-color="#6fb6ff"/><stop offset=".55" stop-color="#2f5fd0"/><stop offset="1" stop-color="#1a2a78"/>
+    </radialGradient>
+    <linearGradient id="stone" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f2f4ff"/><stop offset="1" stop-color="#b9c2e6"/>
+    </linearGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffe27a"/><stop offset="1" stop-color="#ff9f1a"/>
+    </linearGradient>
+  </defs>
+  <rect width="1024" height="1024" fill="url(#sky)"/>
+  <ellipse cx="512" cy="900" rx="520" ry="200" fill="#4cc35a"/>
+  <ellipse cx="512" cy="930" rx="560" ry="190" fill="#36a447"/>
+  <!-- castle -->
+  <g stroke="#26306a" stroke-width="22" stroke-linejoin="round">
+    <path d="M232 820V430h-40v-90h80v50h50v-50h80v90h-40v110h260V430h-40v-90h80v50h50v-50h80v90h-40v390z" fill="url(#stone)"/>
+    <path d="M412 820V640a100 100 0 0 1 200 0v180z" fill="#3b2a5a"/>
+  </g>
+  <!-- shield -->
+  <g transform="translate(512 330)" stroke="#7a3e00" stroke-width="22" stroke-linejoin="round">
+    <path d="M0-190 150-130v110C150 80 80 150 0 190-80 150-150 80-150-20v-110z" fill="url(#gold)"/>
+    <path d="M0-95 24-34 89-30 39 12 55 76 0 41-55 76-39 12-89-30-24-34z" fill="#fff" stroke="#fff" stroke-width="10"/>
+  </g>
+</svg>

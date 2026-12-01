@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Keep Defender">
+<meta name="theme-color" content="#0d1330">
+<meta name="description" content="Defend your castle from waves of enemies. Build towers, aim your hero and survive.">
+<meta name="format-detection" content="telephone=no">
+<title>Keep Defender</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;700;800;900&display=swap">
+<link rel="stylesheet" href="game.css?v=28">
+<link rel="stylesheet" href="app.css?v=28">
+<style>
+html,body{background:#0d1330}
+#splash{position:fixed;inset:0;z-index:999;overflow:hidden;display:flex;flex-direction:column;align-items:center;color:#fff;transition:opacity .5s;
+  background:linear-gradient(#2a6be0 0%,#3f86f0 38%,#7cc0ff 62%,#bfe3ff 74%)}
+#splash.out{opacity:0;pointer-events:none}
+#splash[hidden]{display:none}
+#splash .rays{position:absolute;left:50%;top:34%;width:1400px;height:1400px;margin:-700px 0 0 -700px;border-radius:50%;opacity:.22;
+  background:repeating-conic-gradient(#fff 0 9deg,#fff0 9deg 22.5deg);animation:srot 40s linear infinite;
+  -webkit-mask:radial-gradient(#000 8%,#0000 60%);mask:radial-gradient(#000 8%,#0000 60%)}
+#splash .cloud{position:absolute;height:38px;border-radius:40px;background:#fff;opacity:.85}
+#splash .cloud::before,#splash .cloud::after{content:"";position:absolute;bottom:10px;border-radius:50%;background:#fff}
+#splash .cloud::before{left:18%;width:46%;height:150%}#splash .cloud::after{right:14%;width:34%;height:110%}
+#splash .c1{width:130px;top:14%;left:-140px;animation:sdrift 26s linear infinite}
+#splash .c2{width:90px;top:24%;left:-100px;animation:sdrift 34s linear -14s infinite;opacity:.6}
+#splash .hill{position:absolute;left:-20%;right:-20%;border-radius:50% 50% 0 0}
+#splash .h1{bottom:-6%;height:42%;background:linear-gradient(#5fd25a,#36a447)}
+#splash .h2{bottom:-14%;height:36%;left:-40%;right:10%;background:linear-gradient(#4cc35a,#2c8a3c)}
+#splash .logo{position:relative;margin-top:max(16vh,90px);display:flex;flex-direction:column;align-items:center;gap:16px;animation:spop .7s cubic-bezier(.2,1.5,.4,1) both}
+#splash img{width:150px;height:150px;border-radius:34px;box-shadow:0 0 0 5px #fff,0 10px 0 #1a3a8a,0 20px 40px #0006;animation:sbob 2s ease-in-out infinite}
+#splash h1{margin:0;text-align:center;font:46px/0.95 'Lilita One','Arial Rounded MT Bold',sans-serif;letter-spacing:1px;color:#ffd54a;
+  text-shadow:3.50px 0.00px 0 #1a2a6a,3.33px 1.08px 0 #1a2a6a,2.83px 2.06px 0 #1a2a6a,2.06px 2.83px 0 #1a2a6a,1.08px 3.33px 0 #1a2a6a,0.00px 3.50px 0 #1a2a6a,-1.08px 3.33px 0 #1a2a6a,-2.06px 2.83px 0 #1a2a6a,-2.83px 2.06px 0 #1a2a6a,-3.33px 1.08px 0 #1a2a6a,-3.50px 0.00px 0 #1a2a6a,-3.33px -1.08px 0 #1a2a6a,-2.83px -2.06px 0 #1a2a6a,-2.06px -2.83px 0 #1a2a6a,-1.08px -3.33px 0 #1a2a6a,-0.00px -3.50px 0 #1a2a6a,1.08px -3.33px 0 #1a2a6a,2.06px -2.83px 0 #1a2a6a,2.83px -2.06px 0 #1a2a6a,3.33px -1.08px 0 #1a2a6a,0 6.5px 0 #1a2a6a}
+#splash h1 span{display:block;font-size:56px;color:#fff}
+#splash .bottom{position:absolute;left:0;right:0;bottom:max(7vh,40px);display:flex;flex-direction:column;align-items:center;gap:10px;padding:0 28px}
+#splash .tip{min-height:36px;max-width:300px;text-align:center;font:800 14px/1.3 Nunito,system-ui,sans-serif;color:#fff;text-shadow:0 2px 0 #0006;transition:opacity .3s}
+#splash .srow{width:min(300px,80vw);display:flex;justify-content:space-between;align-items:baseline;font:22px 'Lilita One',sans-serif;text-shadow:0 2px 0 #0007}
+#splash .srow small{font:900 13px Nunito,system-ui,sans-serif;letter-spacing:1px}
+#splash .sbar{flex:none;width:min(300px,80vw);height:22px;border-radius:12px;padding:3px;box-sizing:border-box;background:#14205a;box-shadow:0 3px 0 #0a1238,inset 0 2px 3px #0008}
+#splash .sbar i{display:block;height:100%;width:0;min-width:16px;border-radius:9px;
+  background:repeating-linear-gradient(-45deg,#ffd54a 0 10px,#ffbe2c 10px 20px);background-size:28px 28px;animation:sstripe .6s linear infinite;box-shadow:inset 0 3px 0 #fff8,inset 0 -3px 0 #0002}
+@keyframes sbob{50%{transform:translateY(-10px) rotate(-2deg)}}
+@keyframes srot{to{transform:rotate(360deg)}}
+@keyframes sdrift{to{transform:translateX(calc(100vw + 260px))}}
+@keyframes spop{from{transform:scale(.6);opacity:0}}
+@keyframes sstripe{to{background-position:28px 0}}
+</style>
+</head>
+<body>
+<div id="splash">
+  <div class="rays"></div><div class="cloud c1"></div><div class="cloud c2"></div><div class="hill h2"></div><div class="hill h1"></div>
+  <div class="logo"><img src="icon-512.png" alt=""><h1>KEEP<span>DEFENDER</span></h1></div>
+  <div class="bottom"><div class="tip" id="splashTip"></div><div class="srow"><small>LOADING</small><b id="splashPct">0%</b></div><div class="sbar"><i id="splashBar"></i></div></div>
+</div>
+<script>
+// Loading screen with a live %. Shown on every launch, and again when the player comes back after 60s+ away.
+(function(){
+  const sp=document.getElementById('splash'),bar=document.getElementById('splashBar'),pct=document.getElementById('splashPct'),tip=document.getElementById('splashTip');
+  const TIPS=['Tap your hero to open the shop.','Shoot bombers in a crowd: they blow up their friends!','Green shamans heal enemies. Take them out first.','Build towers on the + slots around your walls.','Call waves early for bonus coins.','Chain kills for combo rewards.','Upgrade your gate before the boss arrives.'];
+  let loaded=false,raf=0,tipT=0;
+  Promise.all([new Promise(r=>document.readyState==='complete'?r():addEventListener('load',r)),document.fonts?document.fonts.ready:0]).then(()=>loaded=true);
+  function show(minMs){
+    cancelAnimationFrame(raf);clearInterval(tipT);sp.hidden=false;sp.classList.remove('out');
+    let ti=Math.floor(Math.random()*TIPS.length);tip.textContent=TIPS[ti];tip.style.opacity=1;
+    tipT=setInterval(()=>{tip.style.opacity=0;setTimeout(()=>{ti=(ti+1)%TIPS.length;tip.textContent=TIPS[ti];tip.style.opacity=1},300)},2200);
+    const t0=performance.now();let p=0;
+    (function step(now){
+      const time=Math.min(1,(now-t0)/minMs),target=loaded?100*time:Math.min(92,100*time);   // never shows 100% until everything has really loaded
+      p+=(target-p)*.12;if(loaded&&time>=1&&p>99.4)p=100;
+      pct.textContent=Math.floor(p)+'%';bar.style.width=p+'%';
+      if(p<100){raf=requestAnimationFrame(step);return}
+      clearInterval(tipT);setTimeout(()=>{sp.classList.add('out');setTimeout(()=>{if(sp.classList.contains('out'))sp.hidden=true},500)},250);
+    })(t0);
+  }
+  show(2200);
+  let away=0;addEventListener('visibilitychange',()=>{if(document.hidden)away=Date.now();else if(away&&Date.now()-away>60000)show(1400)});
+})();
+</script>
+<div id="frame" data-mode="menu">
+  <canvas id="cv"></canvas>
+
+  <!-- battle HUD -->
+  <div id="hud">
+    <div class="pill" id="coinBox"><span class="coinIcon"></span><b id="coinTxt">0</b></div>
+    <div class="pill" id="waveBox"><div id="waveTxt">WAVE 1</div><div id="waveBar"><i id="waveFill"></i></div></div>
+    <div id="hudBtns">
+      <button class="pill" id="autoBtn">AUTO OFF</button>
+      <button class="pill" id="speedBtn">1×</button>
+      <button class="pill" id="muteBtn" aria-label="Sound"></button>
+      <button class="pill" id="pauseBtn" aria-label="Pause"></button>
+    </div>
+  </div>
+  <div id="abils">
+    <button class="ab" title="Meteor Strike"><span data-ic="meteor"></span><i></i></button>
+    <button class="ab" title="Frost Nova"><span data-ic="frost"></span><i></i></button>
+    <button class="ab" title="Repair"><span data-ic="repair"></span><i></i></button>
+  </div>
+  <button id="shopBtn" aria-label="Shop"><span data-ic="shop"></span><b>Shop</b></button>
+  <button id="waveBtn">▶ Start Wave 1</button>
+  <div id="hint">Drag to aim · tap your hero or SHOP to upgrade · tap + slots to build</div>
+
+  <div class="modal" id="shop" hidden>
+    <div class="sheet">
+      <div class="sheetHead">
+        <div class="pill" style="padding:4px 12px"><span class="coinIcon"></span><b id="shopCoins">0</b></div>
+        <div class="title"><span data-ic="shop"></span>Shop</div>
+        <button id="closeShop" aria-label="Close" data-ic="close"></button>
+      </div>
+      <div class="tabs"><button data-tab="warrior" class="on"><span data-ic="sword"></span>Warrior</button><button data-tab="base"><span data-ic="castle"></span>Base</button></div>
+      <div id="shopBody"></div>
+    </div>
+  </div>
+  <div class="modal" id="slotM" hidden>
+    <div class="sheet" style="height:auto;max-height:70%">
+      <div class="sheetHead"><div class="title" id="slotTitle"></div><button id="closeSlot" aria-label="Close" data-ic="close"></button></div>
+      <div id="slotBody" style="padding:0 calc(14*var(--u)) calc(22*var(--u))"></div>
+    </div>
+  </div>
+  <div class="modal" id="pauseM" hidden style="align-items:center"><div id="pauseBox">PAUSED<div class="pbtns"><button class="btn" id="resumeBtn">Resume</button><button class="btn alt" id="muteMenuBtn">Sound: ON</button><button class="btn max" id="quitBtn">Quit to Home</button></div></div></div>
+
+  <!-- app shell -->
+  <div id="app">
+    <div id="topbar">
+      <button id="tProfile"><span id="tLevel">1</span><span class="who"><span id="tName">Commander</span><span class="xpbar"><i id="tXp"></i></span></span></button>
+      <div class="cpill"><i class="i-gold"></i><span id="tGold">0</span></div>
+      <button class="cpill" id="tGemsBtn"><i class="i-gem"></i><span id="tGems">0</span><span class="plus">+</span></button>
+    </div>
+    <div id="views">
+      <section class="view" id="v-home"></section>
+      <section class="view" id="v-hero" hidden></section>
+      <section class="view" id="v-quests" hidden></section>
+      <section class="view" id="v-store" hidden></section>
+      <section class="view" id="v-events" hidden></section>
+    </div>
+    <nav id="nav">
+      <button data-v="hero" id="nHero"><span data-ic="sword"></span><b>Hero</b></button>
+      <button data-v="quests" id="nQuests"><span data-ic="flag"></span><b>Quests</b></button>
+      <button data-v="home" id="nHome" class="on"><span data-ic="castle"></span><b>Battle</b></button>
+      <button data-v="store" id="nStore"><span data-ic="shop"></span><b>Store</b></button>
+      <button data-v="events" id="nEvents"><span data-ic="star"></span><b>Events</b></button>
+    </nav>
+  </div>
+  <div id="overlay"><div id="toasts"></div></div>
+</div>
+<script src="icons.js?v=28"></script>
+<script src="app.js?v=28"></script>
+<script src="game.js?v=28"></script>
+<script>
+if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{})</script>
+</body>
+</html>
