@@ -97,20 +97,41 @@ const WUP=[
   {id:'range',ic:'target',name:'Range',       desc:'+1% range',      per:1},
   {id:'crit', ic:'crit', name:'Crit Chance', desc:'+2% crit chance',per:2}
 ];
+// the equipped skin's bonus: gold multiplies battle gold, dmg multiplies the hero's damage
+const SKIN_BONUS={common:{},rare:{gold:.03},epic:{dmg:.03},legendary:{dmg:.05,gold:.05}};
+const skinTxt=r=>{const b=SKIN_BONUS[r]||{},t=[];if(b.dmg)t.push('+'+Math.round(b.dmg*100)+'% damage');if(b.gold)t.push('+'+Math.round(b.gold*100)+'% gold');return t.length?t.join(', '):'Looks only'};
 const WUP_MAX=25;   // per stat, so 100 hero levels in all
 /* From chapter 3 on, a chapter expects this many hero upgrade levels (about 1.9 more per chapter, 90 by chapter 50). Fall short and the chapter itself gets far harder: bigger, faster, tougher waves */
-const needLv=ci=>ci<3?0:Math.min(90,Math.round(1.875*(ci-2)));
+// Power: how strong you are, on a log scale (every 25 points ≈ 2.7× stronger), split into a hero part and a weapon part.
+// Weapon part: its strength vs the pistol (damage, pellets, fire rate, pierce, splash, chain, slow).
+// Hero part: what the upgrades multiply (damage, fire rate, crit, and +2% per level on towers and abilities).
+// Multiplying instead of adding, and the pierce (.08) and splash (2.2) weights, come from 26 playtest battles across
+// chapters 10–50: with them, no battle that was lost showed Power at or above the chapter's requirement.
+// Weapons that pierce everything count as 10 targets: the campaign showed the Flamethrower winning well above its old rating.
+const PK=25;
+const wPow=w=>w.dmg*w.pellets*w.rate*(1+.08*(w.pierce>=99?10:Math.min(w.pierce,4)))*(w.splash?2.2:1)*(w.chain?1+.25*(w.chain-1):1)*(w.slow?1.2:1);
+const wBonus=k=>{const W=Game.WEAPONS;return Math.max(0,Math.round(PK*Math.log(wPow(W[k])/wPow(W.pistol))))};
+const hMul=(d,r,c,L)=>(1+.08*d)*(1+.06*r)*(1+.02*c)*(1+.02*L);
+// a chapter asks for the hero level it asked for before (spread evenly) with the weapon a player normally has by then:
+// ln(weapon strength ÷ pistol) by chapter, from pistol through Dual, Assault Rifle, Crossbow (26) and Rocket (39) to Laser (50)
+const TYPW=[[3,0],[10,.25],[15,.5],[20,.95],[26,1.7],[39,2.17],[50,2.55]];
+const typW=ci=>{for(let i=1;i<TYPW.length;i++)if(ci<=TYPW[i][0]){const [a,x]=TYPW[i-1],[b,y]=TYPW[i];return x+(y-x)*(ci-a)/(b-a)}return TYPW[TYPW.length-1][1]};
+const needPow=ci=>{if(ci<3)return 0;const L=Math.min(90,Math.round(1.875*(ci-2))),h=L/4;return Math.round(PK*(typW(ci)+Math.log(hMul(h,h,h,L))))};
 const hero=()=>(A.hup||(A.hup={dmg:0,rate:0,range:0,crit:0}));
 const haveLv=()=>{const u=hero();return (u.dmg||0)+(u.rate||0)+(u.range||0)+(u.crit||0)};
+const heroPow=()=>{const u=hero();return Math.round(PK*Math.log(hMul(u.dmg||0,u.rate||0,u.crit||0,haveLv())))};
+const power=()=>heroPow()+wBonus(A.startWeapon);
 /* deliberately steep: ~1.32x gold per level, and gems from level 5 on. Maxing all four stats costs ~6.4M gold and ~7,400 gems */
 const wupCost=l=>({gold:Math.round(500*Math.pow(1.32,l)/50)*50,gems:l>=4?8*(l-3):0});
 const wupTag=c=>'<span class="pr">'+ICO.gold+fmt(c.gold)+'</span>'+(c.gems?'<span class="pr">'+ICO.gem+fmt(c.gems)+'</span>':'');
+// tok: Hero Token chance per reward · tokG: Hero Tokens always included · sure: always a weapon while one is left to win
+// gold grows with the highest chapter cleared, capped so a chest never pays back more gold (or gems sold for gold) than it costs
 const BOXES={
-  wood:  {name:'Common Chest',   tag:'Splintered & Scrappy',price:{gold:600},  n:2,gold:[60,160],  gems:[1,3],   skin:{rare:.04},                          cons:.15,weapon:0,   c:['#a8743a','#6b4220','#8d96a3']},
-  silver:{name:'Rare Chest',     tag:'Steel-Bound Stash',   price:{gems:60},   n:3,gold:[200,500], gems:[3,8],  skin:{rare:.10,epic:.01},                 cons:.20,weapon:0,   c:['#5a9be0','#27528f','#cfe3ff']},
-  golden:{name:'Epic Chest',     tag:'Arcane Gem-Lock',     price:{gems:160},  n:3,gold:[600,1400],gems:[10,25], skin:{rare:.15,epic:.12,legendary:.01},   cons:.25,weapon:.08, wt:3, c:['#a15cff','#4b2390','#ffd54a']},
-  legend:{name:'Legendary Chest',tag:'Dragon-King Hoard',   price:{gems:450},  n:4,gold:[2000,3600],gems:[30,75],skin:{epic:.25,legendary:.12},            cons:.30,weapon:.15, wt:6, c:['#ffd54a','#b8860b','#fff0a0']},
-  mythic:{name:'Mythic Chest',   tag:'Reality-Shattering',  price:{gems:1200}, n:5,gold:[5000,10000],gems:[75,175],skin:{epic:.35,legendary:.25},          cons:.30,weapon:.25, wt:9, c:['#ff4d6d','#2a0a22','#5ef2ff']}
+  wood:  {name:'Common Chest',   tag:'Splintered & Scrappy',price:{gold:600},  n:2,gold:[100,260],  gems:[1,3],   skin:{rare:.05},                          cons:.30,tok:0,  weapon:0,         c:['#a8743a','#6b4220','#8d96a3']},
+  silver:{name:'Rare Chest',     tag:'Steel-Bound Stash',   price:{gems:60},   n:3,gold:[250,650],  gems:[3,8],   skin:{rare:.10,epic:.02},                 cons:.25,tok:.04,weapon:.03,wt:3, c:['#5a9be0','#27528f','#cfe3ff']},
+  golden:{name:'Epic Chest',     tag:'Arcane Gem-Lock',     price:{gems:160},  n:3,gold:[800,1800], gems:[8,20],  skin:{rare:.12,epic:.10,legendary:.015},  cons:.20,tok:.08,weapon:.10,wt:4, sure:true,c:['#a15cff','#4b2390','#ffd54a']},
+  legend:{name:'Legendary Chest',tag:'Dragon-King Hoard',   price:{gems:450},  n:4,gold:[2400,4400],gems:[20,50], skin:{epic:.20,legendary:.10},            cons:.20,tok:.03,weapon:.18,wt:6, sure:true,tokG:1,c:['#ffd54a','#b8860b','#fff0a0']},
+  mythic:{name:'Mythic Chest',   tag:'Reality-Shattering',  price:{gems:1200}, n:5,gold:[6000,12000],gems:[50,120],skin:{epic:.25,legendary:.15},           cons:.15,tok:.04,weapon:.20,wt:9, sure:true,tokG:2,c:['#ff4d6d','#2a0a22','#5ef2ff']}
 };
 const CONS={head:{name:'Head Start',desc:'+200 coins at the start of your next battle',price:{gold:300}},shield:{name:'Tower Shield',desc:'+25% tower HP for your next battle',price:{gold:500}}};
 const LOGIN=[
@@ -170,7 +191,7 @@ const STAT_KEYS=['kills','waves','wins','bosses','boxes','crits','coins','builds
 const fresh=()=>({
   v:3,gems:0,gold:0,xp:0,level:1,name:'Commander',
   chapters:{},sel:1,devUnlock:false,
-  weapons:{pistol:true},startWeapon:'pistol',skins:{knight:true},skin:'knight',perks:{},hup:{dmg:0,rate:0,range:0,crit:0},
+  weapons:{pistol:true},startWeapon:'pistol',skins:{knight:true},skin:'knight',perks:{},hup:{dmg:0,rate:0,range:0,crit:0},tokens:0,pity:0,
   boxes:{wood:0,silver:0,golden:0,legend:0,mythic:0},cons:{head:0,shield:0},armed:{head:false,shield:false},
   login:{last:'',streak:0},freeAt:0,spinDay:'',deals:{day:'',bought:[]},boostUntil:0,
   q:{day:'',daily:[],pts:0,ms:[],week:'',weekly:[]},ach:{},
@@ -244,6 +265,9 @@ function grant(items){
     else if(it.t==='skin'){
       if(A.skins[it.id]){const g={common:4,rare:10,epic:22,legendary:50}[SKIN[it.id].rar];A.gems+=g;out.push({t:'gems',n:g,dup:SKIN[it.id].name})}
       else{A.skins[it.id]=true;out.push(it)}
+    }else if(it.t==='tok'){
+      // a token that could never be spent (hero almost maxed) turns into 50 gems
+      if(tokRoom()>=it.n){A.tokens=(A.tokens||0)+it.n;out.push(it)}else{const g=50*it.n;A.gems+=g;out.push({t:'gems',n:g,note:'Hero maxed: token became gems'})}
     }else if(it.t==='weapon'){
       if(A.weapons[it.id]){A.gold+=5000;out.push({t:'gold',n:5000,dup:Game.WEAPONS[it.id].name})}
       else{A.weapons[it.id]=true;out.push(it)}
@@ -251,16 +275,40 @@ function grant(items){
   }
   save();refreshTop();return out;
 }
+const hiCh=()=>{let h=0;for(const k in A.chapters)if(((A.chapters[k]||{}).stars||0)>0)h=Math.max(h,+k);return h};
+// average gold and gems in one chest at the base amounts (the other rewards are skins, weapons, tokens or supplies)
+const boxPlain=b=>b.n*(1-Object.values(b.skin).reduce((a,p)=>a+p,0)-b.cons-b.tok);   // worst case: no weapons left, so weapon rolls are gold too
+const boxGoldAvg=b=>boxPlain(b)*.62*(b.gold[0]+b.gold[1])/2,boxGemAvg=b=>boxPlain(b)*.38*(b.gems[0]+b.gems[1])/2;
+// chest gold × (1 + half the highest chapter cleared), but its gold plus gems (at the Gold Exchange's best 125 gold a gem)
+// stay under 70% of the price on average, so buying chests can never be looped into free gold or gems
+const boxGoldMul=b=>Math.max(1,Math.min(1+hiCh()/2,(.7*(b.price.gold||b.price.gems*125)-boxGemAvg(b)*125)/boxGoldAvg(b)));
+const tokRoom=()=>WUP_MAX*4-haveLv()-(A.tokens||0);   // hero levels a new token could still be spent on
 function rollBox(id){
-  const b=BOXES[id],items=[];
+  const b=BOXES[id],items=[],gm=boxGoldMul(b);
+  const pickW=()=>{   // a weapon the player doesn't own yet, cheaper ones more likely
+    const locked=Object.keys(WUNLOCK).filter(k=>!A.weapons[k]&&!items.some(x=>x.t==='weapon'&&x.id===k)&&Game.WEAPONS[k].tier<=(b.wt||0));
+    if(!locked.length)return null;
+    const wts=locked.map(k=>1/Math.pow(1+Game.WEAPONS[k].tier,1.6));let x=Math.random()*wts.reduce((s,v)=>s+v,0),id=locked[locked.length-1];
+    for(let q=0;q<locked.length;q++){x-=wts[q];if(x<=0){id=locked[q];break}}
+    return{t:'weapon',id};
+  };
   for(let i=0;i<b.n;i++){
     const r=Math.random();let acc=0,done=false;
     for(const [rar,p] of Object.entries(b.skin)){acc+=p;if(r<acc){const pool=SKINS.filter(s=>s.rar===rar);const un=pool.filter(s=>!A.skins[s.id]);items.push({t:'skin',id:pick(un.length?un:pool).id});done=true;break}}
     if(done)continue;
-    acc+=b.weapon;if(r<acc){const locked=Object.keys(WUNLOCK).filter(k=>!A.weapons[k]&&Game.WEAPONS[k].tier<=b.wt);
-      if(locked.length){const wts=locked.map(k=>1/Math.pow(1+Game.WEAPONS[k].tier,1.6));let x=Math.random()*wts.reduce((s,v)=>s+v,0),id=locked[locked.length-1];for(let q=0;q<locked.length;q++){x-=wts[q];if(x<=0){id=locked[q];break}}items.push({t:'weapon',id});continue}}
-    acc+=b.cons;if(r<acc){items.push({t:'cons',id:pick(['head','shield']),n:1});continue}
-    items.push(Math.random()<.62?{t:'gold',n:Math.round(ri(b.gold[0],b.gold[1]))}:{t:'gems',n:Math.round(ri(b.gems[0],b.gems[1]))});
+    acc+=b.weapon;let plain=false;if(r<acc){const w=pickW();if(w){items.push(w);continue}plain=true}   // no weapon left to win: gold or gems instead, never a free token
+    acc+=b.tok;if(!plain&&r<acc){items.push({t:'tok',n:1});continue}
+    acc+=b.cons;if(!plain&&r<acc){items.push({t:'cons',id:pick(['head','shield']),n:1});continue}
+    items.push(Math.random()<.62?{t:'gold',n:g10(ri(b.gold[0],b.gold[1])*gm)}:{t:'gems',n:Math.round(ri(b.gems[0],b.gems[1]))});
+  }
+  for(let i=0;i<(b.tokG||0);i++)items.push({t:'tok',n:1});
+  if(b.sure){
+    const swap=it=>{const j=items.findIndex(x=>x.t==='gold'||x.t==='gems'||x.t==='cons');if(j>=0)items[j]=it;else items.push(it)};
+    // bad-luck protection: after 5 Epic-or-better chests in a row with no new weapon, this one has one
+    if((A.pity||0)>=5&&!items.some(x=>x.t==='weapon')){const w=pickW();if(w)swap(w)}
+    // always a weapon or token while a weapon is left to win; never a free token instead, which would make late hero levels cheap
+    if(!items.some(x=>x.t==='weapon'||x.t==='tok')){const w=pickW();if(w)swap(w)}
+    A.pity=items.some(x=>x.t==='weapon')?0:(A.pity||0)+1;
   }
   return items;
 }
@@ -273,7 +321,7 @@ function pay(cost){
 
 /* ============================ public API for the engine ============================ */
 window.App={
-  get A(){return A},save,track,addXp,goldMul,needLv,
+  get A(){return A},save,track,addXp,goldMul,needPow,power,skinBonus:()=>SKIN_BONUS[(SKIN[A.skin]||SKINS[0]).rar]||{},
   chapter:i=>CHAPTERS[Math.max(0,Math.min(CHAPTERS.length-1,i))],
   skin:()=>SKIN[A.skin]||SKINS[0],
   takeConsumables(){const r={};for(const k of['head','shield'])if(A.armed[k]&&A.cons[k]>0){A.cons[k]--;r[k]=true;if(A.cons[k]<=0)A.armed[k]=false}save();return r},
@@ -319,16 +367,17 @@ function boxSVG(id){
 }
 function itemInfo(it){
   if(it.t==='gold')return{ic:ICO.gold,main:'+'+fmt(Math.round(it.n)),sub:it.dup?'duplicate '+it.dup:'Gold',rar:'common'};
-  if(it.t==='gems')return{ic:ICO.gem,main:'+'+fmt(Math.round(it.n)),sub:it.dup?'duplicate '+it.dup:'Gems',rar:it.n>=100?'epic':'rare'};
+  if(it.t==='gems')return{ic:ICO.gem,main:'+'+fmt(Math.round(it.n)),sub:it.note||(it.dup?'duplicate '+it.dup:'Gems'),rar:it.n>=100?'epic':'rare'};
   if(it.t==='xp')return{ic:'<i class="i-xp">XP</i>',main:'+'+it.n,sub:'Experience',rar:'common'};
   if(it.t==='box')return{ic:boxSVG(it.id),main:'×'+it.n,sub:BOXES[it.id].name,rar:it.id==='mythic'||it.id==='legend'?'legendary':it.id==='golden'?'epic':'rare'};
   if(it.t==='cons')return{ic:ic(it.id==='head'?'flag':'shield','i-cons'),main:'×'+(it.n||1),sub:CONS[it.id].name,rar:'rare'};
   if(it.t==='skin')return{ic:'<canvas class="skincv" width="120" height="120" data-skin="'+it.id+'"></canvas>',main:SKIN[it.id].name,sub:SKIN[it.id].rar+' skin',rar:SKIN[it.id].rar};
   if(it.t==='weapon')return{ic:'<img src="'+Game.icon(it.id)+'" alt="">',main:Game.WEAPONS[it.id].name,sub:'New weapon',rar:'epic'};
+  if(it.t==='tok')return{ic:'<span class="tokic">'+ic('star')+'</span>',main:'×'+it.n,sub:'Hero Token',rar:'legendary'};
   return{ic:'',main:'?',sub:'',rar:'common'};
 }
 const rwCard=it=>{const i=itemInfo(it);return '<div class="rwc r-'+i.rar+'"><div class="rwi">'+i.ic+'</div><b>'+i.main+'</b><small>'+i.sub+'</small></div>'};
-const rwChip=it=>{const i=itemInfo(it);return '<span class="chip r-'+i.rar+'">'+(it.t==='skin'||it.t==='weapon'||it.t==='box'?'':'<span class="ci">'+i.ic+'</span>')+i.main+(it.t==='box'||it.t==='skin'||it.t==='weapon'||it.t==='cons'?' '+i.sub:'')+'</span>'};
+const rwChip=it=>{const i=itemInfo(it);return '<span class="chip r-'+i.rar+'">'+(it.t==='skin'||it.t==='weapon'||it.t==='box'?'':'<span class="ci">'+i.ic+'</span>')+i.main+(it.t==='box'||it.t==='skin'||it.t==='weapon'||it.t==='cons'||it.t==='tok'?' '+i.sub:'')+'</span>'};
 
 /* modals live in #overlay so they can sit above both the menu and a battle */
 const modals=[];
@@ -422,7 +471,7 @@ function renderHome(){
     +'<button class="harr'+(next?'':' off')+(next&&!nextOpen?' lock':'')+'" data-a="selch" data-i="'+(ch.idx+1)+'" aria-label="Next chapter"'+(next?'':' disabled')+'>'+(next&&!nextOpen?ic('lock'):'▶')+'</button>'
     +'</div>';
   h+='<div class="hinfo"><span>'+ch.waves+' waves</span><span>Boss: '+ch.boss+'</span></div>';
-  {const need=needLv(ch.idx),have=haveLv();if(need&&have<need)h+='<button class="hwarn" data-a="goweap"><span class="hwi">'+ic('up')+'</span><span class="hwt"><b>Hero too weak</b><small>Upgrade your hero '+(need-have)+' more time'+(need-have>1?'s':'')+'</small><span class="pbar"><i style="width:'+Math.round(have/need*100)+'%"></i></span></span><span class="hwgo">Upgrade</span></button>'}
+  {const need=needPow(ch.idx),have=power();if(need&&have<need)h+='<button class="hwarn" data-a="goweap"><span class="hwi">'+ic('up')+'</span><span class="hwt"><b>Too weak</b><small>Power '+have+' / '+need+' · upgrade your hero or use a stronger weapon</small><span class="pbar"><i style="width:'+Math.round(have/need*100)+'%"></i></span></span><span class="hwgo">Upgrade</span></button>'}
   if(!A.stats.battles)h+='<div class="hwarn tip">Tap START, shoot the raiders, spend coins in the shop!</div>';
   const armed=['head','shield'].filter(k=>A.cons[k]>0);
   if(armed.length){h+='<div class="boosters">'+armed.map(k=>'<button class="bchip'+(A.armed[k]?' on':'')+'" data-a="arm" data-k="'+k+'">'+ic(k==='head'?'flag':'shield','i-cons')+CONS[k].name+' ×'+A.cons[k]+'<span>'+(A.armed[k]?'ON':'OFF')+'</span></button>').join('')+'</div>'}
@@ -444,19 +493,19 @@ function fitHome(){
 let heroTab='weapons';
 function renderHero(){
   let h='<div class="tabs3">'+['weapons','skins'].map(t=>'<button class="'+(t===heroTab?'on':'')+'" data-a="htab" data-t="'+t+'">'+({skins:'Skins',weapons:'Weapons'})[t]+'</button>').join('')+'</div>';
-  if(heroTab==='skins')h+='<div class="stagebox sm"><canvas class="stage" width="720" height="200"></canvas><div class="stagetxt"><small>LV '+A.level+'</small><h2>'+App.skin().name+'</h2><small class="rr" style="color:'+RAR[App.skin().rar]+'">'+App.skin().rar+'</small></div></div>';
+  if(heroTab==='skins')h+='<div class="stagebox sm"><canvas class="stage" width="720" height="200"></canvas><div class="stagetxt"><small>LV '+A.level+'</small><h2>'+App.skin().name+'</h2><small class="rr" style="color:'+RAR[App.skin().rar]+'">'+App.skin().rar+' · '+skinTxt(App.skin().rar)+'</small></div></div>';
   if(heroTab==='skins'){
     h+='<div class="grid2">';
     for(const s of SKINS){
       const own=A.skins[s.id],eq=A.skin===s.id;
-      h+='<div class="skincard r-'+s.rar+(eq?' eq':'')+'"><canvas class="skincv" width="120" height="120" data-skin="'+s.id+'"></canvas><b>'+s.name+'</b><small style="color:'+RAR[s.rar]+'">'+s.rar+'</small>'
+      h+='<div class="skincard r-'+s.rar+(eq?' eq':'')+'"><canvas class="skincv" width="120" height="120" data-skin="'+s.id+'"></canvas><b>'+s.name+'</b><small style="color:'+RAR[s.rar]+'">'+s.rar+'</small><small class="sbon">'+skinTxt(s.rar)+'</small>'
         +(eq?'<button class="btn dis" disabled>Equipped</button>':own?'<button class="btn blue" data-a="equipskin" data-id="'+s.id+'">Equip</button>':
           '<div class="buyrow">'+(s.price.gold?'<button class="btn" data-a="buyskin" data-id="'+s.id+'" data-c="gold">'+priceTag({gold:s.price.gold})+'</button>':'')+(s.price.gems?'<button class="btn gem" data-a="buyskin" data-id="'+s.id+'" data-c="gems">'+priceTag({gems:s.price.gems})+'</button>':'')+'</div>')+'</div>';
     }
     h+='</div>';
   }else{
     const lv=hero(),tot=haveLv(),dps=k=>{const w=Game.WEAPONS[k];return w.dmg*w.pellets*w.rate},cur=dps(A.startWeapon);
-    h+='<div class="row herocard"><div class="rico">'+ic('up')+'</div><div class="rmid"><b>Hero Power <em>Lv '+tot+' / '+WUP_MAX*4+'</em></b><small>Permanent upgrades that power up every weapon</small>'
+    h+='<div class="row herocard"><div class="rico">'+ic('up')+'</div><div class="rmid"><b>Hero Power <em>Lv '+tot+' / '+WUP_MAX*4+'</em></b><small>Power '+power()+' (hero '+heroPow()+' + weapon '+wBonus(A.startWeapon)+')'+(A.tokens?' · <span class="tokn">'+A.tokens+' Hero Token'+(A.tokens>1?'s':'')+'</span>':'')+'</small>'
       +'<div class="mstats"><span class="up">DMG +'+lv.dmg*8+'%</span><span class="up">RATE +'+lv.rate*6+'%</span><span class="up">RNG +'+lv.range+'%</span><span class="up">CRIT +'+lv.crit*2+'%</span></div></div>'
       +'<button class="btn" data-a="hup">'+ic('up')+'Upgrade</button></div>';
     h+='<p class="note">Your hero upgrades work with every weapon, so a new weapon is always a straight power-up.</p>';
@@ -465,7 +514,7 @@ function renderHero(){
       const pw=Math.round(w.dmg*w.pellets*(1+.08*lv.dmg)),sp=Math.round(w.rate*60*(1+.06*lv.rate)),rg=Math.round(w.range*(1+.01*lv.range));
       const vs=Math.round((dps(k)/cur-1)*100),cmp=eq?'':'<span class="cmp '+(vs>=0?'better':'worse')+'">'+(vs>=0?'+':'')+vs+'% damage vs '+Game.WEAPONS[A.startWeapon].name+'</span>';
       h+='<div class="row wrow'+(eq?' eq':'')+'"><div class="rico w" style="--tc:'+Game.TIERCOL[w.tier||0]+'"><img src="'+Game.icon(k)+'" alt=""></div><div class="rmid"><b>'+w.name+'</b><small>'+w.desc+'</small>'
-        +'<div class="mstats"><span'+(lv.dmg?' class="up"':'')+'>PWR '+pw+'</span><span'+(lv.rate?' class="up"':'')+'>SPD '+sp+'/min</span><span'+(lv.range?' class="up"':'')+'>RNG '+rg+'</span></div>'+cmp+'</div>'
+        +'<div class="mstats"><span class="up">POWER +'+wBonus(k)+'</span><span'+(lv.dmg?' class="up"':'')+'>DMG '+pw+'</span><span'+(lv.rate?' class="up"':'')+'>SPD '+sp+'/min</span><span'+(lv.range?' class="up"':'')+'>RNG '+rg+'</span></div>'+cmp+'</div>'
         +(own?'<div class="buycol">'+(eq?'<button class="btn dis" disabled>Equipped</button>':'<button class="btn blue" data-a="startw" data-k="'+k+'">Use</button>')+'</div>':
          '<div class="buycol"><button class="btn" data-a="buyw" data-k="'+k+'" data-c="gold">'+priceTag({gold:u.gold})+'</button><button class="btn gem" data-a="buyw" data-k="'+k+'" data-c="gems">'+priceTag({gems:u.gems})+'</button></div>')+'</div>';
     }
@@ -517,7 +566,7 @@ function renderStore(){
   if(inv.length){h+='<div class="inv"><b>Your chests</b>'+inv.map(k=>'<button class="invb" data-a="openbox" data-id="'+k+'">'+boxSVG(k)+'<span>×'+A.boxes[k]+'</span><em>Open</em></button>').join('')+'</div>'}
   h+='<div class="boxes">';
   for(const [k,b] of Object.entries(BOXES)){
-    h+='<div class="boxcard" data-k="'+k+'"><div class="bsv">'+boxSVG(k)+'</div><b>'+b.name+'</b><small>'+b.tag+' · '+b.n+' rewards</small>'
+    h+='<div class="boxcard" data-k="'+k+'"><div class="bsv">'+boxSVG(k)+'</div><b>'+b.name+'</b><small>'+b.tag+' · '+b.n+' rewards'+(b.tokG?' + '+b.tokG+' Hero Token'+(b.tokG>1?'s':''):'')+'</small>'
       +'<div class="buyrow"><button class="btn '+(b.price.gems?'gem':'')+'" data-a="buybox" data-id="'+k+'">'+priceTag(b.price)+'</button><button class="btn mini" data-a="odds" data-id="'+k+'">Odds</button></div></div>';
   }
   h+='</div><h3 class="sh">Battle Supplies</h3>';
@@ -540,16 +589,19 @@ function renderEvents(){
 function heroModal(){
   const lv=hero();
   let h='<div class="mtitle">Hero Power</div><p class="mtitle2">Permanent · works with every weapon · Lv '+haveLv()+' / '+WUP_MAX*4+'</p>';
+  // tokens are only spent when the player taps "Use token"; the coin button never touches them
+  if(A.tokens)h+='<p class="note tokn">You have '+A.tokens+' Hero Token'+(A.tokens>1?'s':'')+'. Each one gives a free level on the stat you choose.</p>';
   for(const u of WUP){
     const l=lv[u.id]||0,c=wupCost(l);
     h+='<div class="row"><div class="rico">'+ic(u.ic)+'</div><div class="rmid"><b>'+u.name+' <em>Lv '+l+'/'+WUP_MAX+'</em></b><small>'+u.desc+' per level · now +'+(l*u.per)+'%</small>'
       +'<div class="pbar"><i style="width:'+l/WUP_MAX*100+'%"></i></div></div>'
-      +(l>=WUP_MAX?'<button class="btn dis" disabled>MAX</button>':'<button class="btn upb" data-m="up" data-id="'+u.id+'">'+wupTag(c)+'</button>')+'</div>';
+      +(l>=WUP_MAX?'<button class="btn dis" disabled>MAX</button>':'<div class="buycol"><button class="btn upb" data-m="up" data-id="'+u.id+'">'+wupTag(c)+'</button>'+(A.tokens?'<button class="btn green tokb" data-m="tok" data-id="'+u.id+'">'+ic('star')+'Use token</button>':'')+'</div>')+'</div>';
   }
   h+='<button class="btn big" data-m="x">Done</button>';
   openModal(h,{center:true,lock:true,cls:'wupm',on:(m,b,wr)=>{
     if(m==='x'){closeModal(wr);return}
     if(m==='up'){const id=b.dataset.id,l=lv[id]||0;if(l>=WUP_MAX)return;if(pay(wupCost(l))){lv[id]=l+1;save();closeModal(wr);heroModal();render()}}
+    if(m==='tok'){const id=b.dataset.id,l=lv[id]||0;if(l>=WUP_MAX||!(A.tokens>0))return;A.tokens--;lv[id]=l+1;sfx('buy');save();closeModal(wr);heroModal();render()}
   }});
 }
 const ACT={
@@ -613,9 +665,10 @@ function oddsModal(id){
   const sk=Object.entries(b.skin).reduce((a,[r,p])=>a+p,0);
   for(const [r,p] of Object.entries(b.skin))rows.push(['<span style="color:'+RAR[r]+'">'+r[0].toUpperCase()+r.slice(1)+' skin</span>',(p*100).toFixed(0)+'%']);
   if(b.weapon)rows.push(['New weapon',(b.weapon*100).toFixed(0)+'%']);
+  if(b.tok)rows.push(['<span style="color:#ffd54a">Hero Token</span>',(b.tok*100).toFixed(0)+'%']);
   rows.push(['Battle supply',(b.cons*100).toFixed(0)+'%']);
-  rows.push(['Gold ('+fmt(b.gold[0])+'–'+fmt(b.gold[1])+')','most common']);rows.push(['Gems ('+b.gems[0]+'–'+b.gems[1]+')','common']);
-  openModal('<div class="mtitle">'+b.name+' odds</div><p class="note">Each of the '+b.n+' rewards is rolled separately. Duplicate skins turn into gems.</p><div class="odds">'+rows.map(r=>'<div><span>'+r[0]+'</span><b>'+r[1]+'</b></div>').join('')+'</div><button class="btn big" data-m="ok">Close</button>',{center:true,on:(m,b,w)=>closeModal(w)});
+  const gm=boxGoldMul(b);rows.push(['Gold ('+fmt(g10(b.gold[0]*gm))+'–'+fmt(g10(b.gold[1]*gm))+')','most common']);rows.push(['Gems ('+b.gems[0]+'–'+b.gems[1]+')','common']);
+  openModal('<div class="mtitle">'+b.name+' odds</div><p class="note">Each of the '+b.n+' rewards is rolled separately. Duplicate skins turn into gems. Gold grows as you clear chapters.'+(b.tokG?' <b>Always includes '+b.tokG+' Hero Token'+(b.tokG>1?'s':'')+'.</b>':'')+(b.sure?' Always has a weapon or Hero Token while there are weapons left to win. After 5 Epic-or-better chests in a row with no new weapon, the next one has one.':'')+'</p><div class="odds">'+rows.map(r=>'<div><span>'+r[0]+'</span><b>'+r[1]+'</b></div>').join('')+'</div><button class="btn big" data-m="ok">Close</button>',{center:true,on:(m,b,w)=>closeModal(w)});
 }
 function loginModal(){
   const st=loginState(),cur=st.ready?st.day:st.day;
@@ -678,13 +731,13 @@ function profileModal(){
 function onBattleEnd(r){
   track('time',0);A.stats.time+=Math.round(r.time||0);
   const ch=CHAPTERS[r.ch-1],items=[];let title,sub='';
-  const gm=goldMul();
-  if(r.quit){items.push({t:'gold',n:Math.round(r.gold*.15)});title='Battle abandoned';sub='Reached wave '+r.wave}
+  const sk=1+(App.skinBonus().gold||0),gm=goldMul()*sk;   // gold boost × equipped skin's gold bonus
+  if(r.quit){items.push({t:'gold',n:Math.round(r.gold*.15*sk)});title='Battle abandoned';sub='Reached wave '+r.wave}
   else if(r.win){
     track('wins',1);const prev=(A.chapters[r.ch]||{}).stars||0;
     A.chapters[r.ch]={stars:Math.max(prev,r.stars)};
     const newStars=Math.max(0,r.stars-prev);
-    items.push({t:'gold',n:Math.round(r.gold*.3)+Math.round((120*r.ch+50*r.stars+(prev?0:150*r.ch))*gm)});   // first clear pays a bonus
+    items.push({t:'gold',n:Math.round(r.gold*.3*sk)+Math.round((120*r.ch+50*r.stars+(prev?0:150*r.ch))*gm)});   // first clear pays a bonus
     if(newStars)items.push({t:'gems',n:newStars*2*r.ch});
     if(!prev)items.push({t:'box',id:r.stars===3?'silver':'wood',n:1});else if(Math.random()<.5)items.push({t:'box',id:'wood',n:1});
     items.push({t:'xp',n:60*r.ch});
@@ -692,7 +745,7 @@ function onBattleEnd(r){
     if(r.ch<CHAPTERS.length&&!prev)sub+=' · Chapter '+(r.ch+1)+' unlocked';
     if(r.ch<CHAPTERS.length)A.sel=r.ch+1;   // home screen moves on to the next chapter
   }else{
-    items.push({t:'gold',n:Math.round(r.gold*.2)+Math.round(r.wave*5*r.ch*gm)});items.push({t:'xp',n:r.wave*4});title='Tower destroyed';sub='Reached wave '+r.wave+' of '+r.waves;
+    items.push({t:'gold',n:Math.round(r.gold*.2*sk)+Math.round(r.wave*5*r.ch*gm)});items.push({t:'xp',n:r.wave*4});title='Tower destroyed';sub='Reached wave '+r.wave+' of '+r.waves;
   }
   const got=grant(items.filter(x=>x.n>0||x.t==='box'));save();
   if(r.quit){Game.toMenu();go('home');showRewards(title+' · '+sub,got);return}
@@ -739,7 +792,7 @@ function init(){
     t('deal',()=>ACT.deal({dataset:{i:0}}));t('pack',()=>ACT.pack({dataset:{g:20,n:2000}}));t('boost',()=>ACT.boost());t('cons',()=>ACT.buycons({dataset:{k:'head'}}));
     t('free',()=>ACT.free());t('spin',()=>{spinModal();modals[modals.length-1].querySelector('[data-m=go]').click()});
     t('skin',()=>ACT.buyskin({dataset:{id:'golden',c:'gems'}}));t('weapon',()=>ACT.buyw({dataset:{k:'minigun',c:'gems'}}));t('upgrade',()=>{A.gold+=500;heroModal();modals[modals.length-1].querySelector('[data-m=up]').click()});
-    t('odds',()=>oddsModal('golden'));t('profile',()=>profileModal());t('tut',()=>tutorial());
+    t('odds',()=>oddsModal('golden'));t('odds2',()=>oddsModal('legend'));t('token',()=>{const g=A.gold,h=haveLv();A.tokens=1;heroModal();modals[modals.length-1].querySelector('[data-m=tok]').click();if(A.tokens!==0||haveLv()!==h+1||A.gold!==g)throw new Error('token not spent cleanly')});t('coinsKeepTokens',()=>{A.tokens=2;A.gold+=500000;heroModal();modals[modals.length-1].querySelector('[data-m=up]').click();if(A.tokens!==2)throw new Error('buying with coins used a token')});t('profile',()=>profileModal());t('tut',()=>tutorial());
     ['hero','quests','store','events','home'].forEach(v=>t('view '+v,()=>go(v)));
     t('battle',()=>{Game.start(0);Game.ff(60*20);Game.cast(0);Game.cast(1);Game.cast(2);Game.ff(60*10)});
     t('end',()=>onBattleEnd({win:true,ch:1,stars:3,wave:8,waves:8,kills:50,coins:300,gold:120,gems:2,crits:5,time:300}));

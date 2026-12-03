@@ -105,7 +105,7 @@ const gateMax=()=>Math.round(WALLS[P.wall-1].hp*dmgMul(1));
 const towerMax=()=>Math.round((300+250*P.tower)*(P.shield?1.25:1)*dmgMul(1));
 const upOf=()=>P.up;   // battle training works with whichever weapon the hero holds
 // battle training and hero upgrades ADD together (they used to multiply and snowball); range grows slowly (+1% a level, +35% at most) so the hero cannot shoot enemies the moment they appear
-const wstats=()=>{const w=WEAPONS[P.weapon],u=upOf(),a=wup(),pw=chPow()/.6*lag();return{dmg:w.dmg*pw*(1+.15*u.dmg+.08*(a.dmg||0)),rate:w.rate*(1+.08*u.rate+.06*(a.rate||0)),range:w.range*Math.min(1.35,1+.01*u.range+.01*(a.range||0))}};
+const wstats=()=>{const w=WEAPONS[P.weapon],u=upOf(),a=wup(),pw=chPow()/.6*lag();return{dmg:w.dmg*pw*(1+.15*u.dmg+.08*(a.dmg||0))*(1+(App.skinBonus().dmg||0)),rate:w.rate*(1+.08*u.rate+.06*(a.rate||0)),range:w.range*Math.min(1.35,1+.01*u.range+.01*(a.range||0))}};
 
 /* ============================ state ============================ */
 const S={};
@@ -1397,13 +1397,14 @@ let mode='menu',battleId=0;
 makeIcons();resize();
 document.querySelectorAll('[data-ic]').forEach(e=>e.insertAdjacentHTML('afterbegin',ic(e.dataset.ic)));$('pauseBtn').innerHTML=ic('pause');
 function start(ci){
-  audio();battleId++;CH=App.chapter(ci);P=newRun(true);{const n=App.needLv(CH.idx);HARD=n?Math.max(0,1-haveLv()/n):0}resetRuntime();closeShop();
+  // the warning shows below the requirement; extra difficulty only starts 15% below it, as before
+  audio();battleId++;CH=App.chapter(ci);P=newRun(true);{const n=App.needPow(CH.idx)*.85;HARD=n?Math.max(0,1-App.power()/n):0}resetRuntime();closeShop();
   $('pauseM').hidden=true;$('pauseBtn').innerHTML=ic('pause');S.speed=keepSpeed;$('speedBtn').textContent=S.speed+'×';
   buildBg();wallC.length=0;initAmb();
   S.timer=10;mode='battle';frame.dataset.mode='battle';hudCoins=-1;hudWave='';hudBtn=null;
   App.track('battles',1);
-  const need=App.needLv(CH.idx),have=haveLv();
-  S.banner={text:CH.name.toUpperCase(),sub:need&&have<need?'Hero too weak! Needs '+need+' hero upgrades (you have '+have+')':'Chapter '+CH.idx+' · '+CH.waves+' waves',t:0,col:need&&have<need?'#ff6a5e':'#ffd54a'};
+  const need=App.needPow(CH.idx),have=App.power();
+  S.banner={text:CH.name.toUpperCase(),sub:need&&have<need?'Too weak! Power '+have+' / '+need:'Chapter '+CH.idx+' · '+CH.waves+' waves',t:0,col:need&&have<need?'#ff6a5e':'#ffd54a'};
 }
 function toMenu(){mode='menu';frame.dataset.mode='menu';closeShop();S.paused=false;$('pauseM').hidden=true}
 function quit(){

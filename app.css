@@ -826,3 +826,9 @@ h3.sh::after{background:linear-gradient(90deg,#ffffff66,#fff0)}
 .jack b{color:#ffd54a}
 #overlay .oddsb{display:block;margin:10px auto 0}
 .herocard b em{white-space:nowrap}
+
+/* Hero Tokens and skin bonuses */
+.tokn{color:#ffd54a;font-weight:800}
+.tokic{display:grid;place-items:center;width:100%;height:100%}.tokic .ic{width:70%;height:70%;filter:drop-shadow(0 0 10px #ffd54a)}
+#overlay .btn.tokb{margin-top:5px;font-size:12px;padding:6px 10px}#overlay .btn.tokb .ic{width:15px;height:15px;margin-right:3px}
+.skincard .sbon{display:block;font:800 10.5px var(--body);color:#bff0a8;margin:-2px 0 4px}
