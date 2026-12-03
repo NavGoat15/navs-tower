@@ -1245,7 +1245,7 @@ function render(){
 const el={coin:$('coinTxt'),box:$('coinBox'),wave:$('waveTxt'),fill:$('waveFill'),btn:$('waveBtn'),shopCoins:$('shopCoins')};
 let hudCoins=-1,hudWave='',hudBtn=null,hudPulse=false;
 function hud(){
-  const co=Math.floor(P.coins);if(co!==hudCoins){el.coin.textContent=fmt(co);el.shopCoins.textContent=co;hudCoins=co;if(!$('shop').hidden)renderShop();if(S.slotSel)renderSlot()}
+  const co=Math.floor(P.coins);if(co!==hudCoins){el.coin.textContent=fmt(co);el.shopCoins.textContent=co;hudCoins=co;paintAfford();if(!menuDown&&shopTab==='base'&&!$('shop').hidden&&T-baseT>1){baseT=T;renderShop()}}
   const pulse=(S.coinPulse||0)>0;if(pulse!==hudPulse){el.box.classList.toggle('pulse',pulse);hudPulse=pulse}
   let w,f;
   if(S.state==='wave'){w='WAVE '+P.wave+'/'+CH.waves+' · '+(S.waveTotal-S.waveKilled)+' left';f=S.waveTotal?S.waveKilled/S.waveTotal:0}
@@ -1259,8 +1259,14 @@ function hud(){
 /* ============================ shop ============================ */
 let shopTab='warrior';
 const pips=(l,m)=>'<div class="pips">'+Array.from({length:m},(_,i)=>'<i class="'+(i<l?'f':'')+'"></i>').join('')+'</div>';
-const btn=(act,arg,cost,maxed,label)=>maxed?'<button class="btn max" disabled>MAX</button>':'<button class="btn '+(P.coins>=cost?'':'poor')+'" data-act="'+act+'" data-arg="'+arg+'"><span class="c"></span>'+(label?label+' ':'')+fmt(cost)+'</button>';
+const btn=(act,arg,cost,maxed,label)=>maxed?'<button class="btn max" disabled>MAX</button>':'<button class="btn '+(P.coins>=cost?'':'poor')+'" data-act="'+act+'" data-arg="'+arg+'" data-cost="'+cost+'"><span class="c"></span>'+(label?label+' ':'')+fmt(cost)+'</button>';
 function stat(label,v,max,cls=''){return '<div class="stat"><span>'+label+'</span><div class="bar '+cls+'"><i style="width:'+Math.min(100,v/max*100)+'%"></i></div></div>'}
+// coins change on every kill: just recolour the price buttons. Rebuilding the menus each kill swallowed taps and made phones stutter.
+// Only the Base tab (live HP and repair prices) is rebuilt, at most once a second and never mid-tap.
+let menuDown=false,menuT=0,baseT=0;
+for(const id of['shop','slotM'])$(id).addEventListener('pointerdown',()=>{menuDown=true;clearTimeout(menuT)});
+addEventListener('pointerup',()=>{clearTimeout(menuT);menuT=setTimeout(()=>menuDown=false,350)});addEventListener('pointercancel',()=>{menuDown=false});
+function paintAfford(){document.querySelectorAll('#shopBody [data-cost],#slotBody [data-cost]').forEach(b=>b.classList.toggle('poor',P.coins<+b.dataset.cost))}
 function renderShop(){
   const body=$('shopBody'),sc=body.scrollTop;let h='';
   if(shopTab==='warrior'){

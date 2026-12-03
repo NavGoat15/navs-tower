@@ -93,7 +93,7 @@ h3{margin:calc(10*var(--u)) calc(4*var(--u)) calc(8*var(--u));font-size:calc(12*
 #hud #speedBtn{top:calc(118*var(--u));width:calc(52*var(--u));height:calc(34*var(--u));padding:0;font-size:calc(14*var(--u));justify-content:center;opacity:.8}
 
 /* ===== in-game shop: cleaner, bolder cards ===== */
-.modal{background:rgba(4,7,16,.62);backdrop-filter:blur(2px)}
+.modal{background:rgba(4,7,16,.7)}   /* no blur: re-blurring the live battle every frame made it lag */
 .sheet{background:linear-gradient(#2a3552 0%,#1b2336 38%,#141a2a 100%);border-top:calc(2*var(--u)) solid rgba(255,200,60,.45);box-shadow:0 calc(-10*var(--u)) calc(40*var(--u)) #000b,inset 0 calc(2*var(--u)) 0 #ffffff12}
 .sheetHead{padding:calc(14*var(--u)) calc(16*var(--u)) calc(10*var(--u))}
 .sheetHead .title{font-family:'Lilita One','Arial Rounded MT Bold',system-ui,sans-serif;font-size:calc(26*var(--u));font-weight:400;letter-spacing:.8px;color:#ffd54a;text-shadow:0 calc(2*var(--u)) 0 #7a4a00,0 calc(4*var(--u)) calc(10*var(--u)) #0008}
