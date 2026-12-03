@@ -1327,10 +1327,10 @@ $('slotM').addEventListener('pointerdown',e=>{if(e.target===$('slotM'))closeSlot
 $('slotBody').addEventListener('click',e=>{
   const pk=e.target.closest('[data-pick]');if(pk&&S.slotSel){S.slotSel.pick=pk.dataset.pick;sfx('hit');renderSlot();return}
   const b=e.target.closest('[data-act]');if(!b)return;
-  if(b.dataset.act==='fullshop'){closeSlot();openShop('base');return}
+  if(b.dataset.act==='fullshop'){closeSlot();openShop('base',false);return}
   const s=S.slotSel;doAct(s.kind,s.i+(s.pick?':'+s.pick:''),b);renderSlot()});
-function openShop(tab){audio();if(tab)shopTab=tab;S.shopOpen=true;$('shop').hidden=false;$('shopBody').scrollTop=0;renderShop()}
-function closeShop(){S.shopOpen=false;S.slotSel=null;$('slotM').hidden=true;$('shop').hidden=true;save()}
+function openShop(tab,pause=true){audio();if(tab)shopTab=tab;S.shopOpen=true;S.shopPause=pause;$('shop').hidden=false;$('shopBody').scrollTop=0;renderShop()}
+function closeShop(){S.shopOpen=false;S.shopPause=false;S.slotSel=null;$('slotM').hidden=true;$('shop').hidden=true;save()}
 function spend(c,btnEl){c=Math.round(c);if(P.coins<c){sfx('no');if(btnEl){btnEl.classList.remove('shake');void btnEl.offsetWidth;btnEl.classList.add('shake')}return false}P.coins-=c;sfx('buy');return true}
 const ACTS={
   buy(k,b){const w=WEAPONS[k];if(Acc().weapons[k]&&spend(w.cost,b)){P.owned[k]=true;P.weapon=k}},
@@ -1362,7 +1362,7 @@ function hitUI(x,y){
 cv.addEventListener('pointerdown',e=>{
   if(mode!=='battle')return;
   audio();const[x,y]=toLogical(e);ptr.x=x;ptr.y=y;
-  const u=hitUI(x,y);if(u){ptr.ui=true;ptr.down=false;if(u==='warrior')openShop('warrior');else openSlot(u);return}
+  const u=hitUI(x,y);if(u){ptr.ui=true;ptr.down=false;if(u==='warrior')openShop('warrior',false);else openSlot(u);return}
   ptr.ui=false;ptr.down=true;try{cv.setPointerCapture(e.pointerId)}catch(_){}
 });
 cv.addEventListener('pointermove',e=>{const[x,y]=toLogical(e);ptr.x=x;ptr.y=y;cv.style.cursor=hitUI(x,y)?'pointer':'crosshair'});
@@ -1426,8 +1426,8 @@ function frameLoop(now){
   const dt=Math.min(.05,(now-last)/1000);last=now;T+=dt;
   if(mode==='battle'){
     // re-check each step: at 2x speed the first step can end the battle, and a second would end it again
-    // the shop freezes the battle; the + slot build menu does not
-    if(!S.paused&&$('shop').hidden)for(let i=0;i<(S.speed||1)&&S.state!=='over';i++)update(dt);
+    // the SHOP button freezes the battle; tapping the hero or a + slot does not
+    if(!S.paused&&!S.shopPause)for(let i=0;i<(S.speed||1)&&S.state!=='over';i++)update(dt);
     render();hud();
   }
   requestAnimationFrame(frameLoop);
