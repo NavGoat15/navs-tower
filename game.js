@@ -1426,7 +1426,8 @@ function frameLoop(now){
   const dt=Math.min(.05,(now-last)/1000);last=now;T+=dt;
   if(mode==='battle'){
     // re-check each step: at 2x speed the first step can end the battle, and a second would end it again
-    if(!S.paused)for(let i=0;i<(S.speed||1)&&S.state!=='over';i++)update(dt);
+    // the shop freezes the battle; the + slot build menu does not
+    if(!S.paused&&$('shop').hidden)for(let i=0;i<(S.speed||1)&&S.state!=='over';i++)update(dt);
     render();hud();
   }
   requestAnimationFrame(frameLoop);
