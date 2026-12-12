@@ -718,13 +718,33 @@ function profileModal(){
    +'<div class="pstats">'+[['Enemies defeated',s.kills],['Waves survived',s.waves],['Chapters cleared',s.wins],['Brutes defeated',s.bosses],['Chests opened',s.boxes],['Time played',tm+' min']].map(r=>'<div><span>'+r[0]+'</span><b>'+(typeof r[1]==='number'?r[1].toLocaleString():r[1])+'</b></div>').join('')+'</div>'
    +'<div class="setrow"><span>Sound</span><button class="tog'+(A.settings.sound?' on':'')+'" data-m="sound"></button></div><div class="setrow"><span>Vibration</span><button class="tog'+(A.settings.haptics?' on':'')+'" data-m="haptics"></button></div>'
    +'<button class="btn big blue" data-m="how">How to play</button>'
-   +'<h4 class="dev">Account</h4><div class="devrow"><button class="btn mini" data-m="reset">Reset progress</button></div>',
+   +'<h4 class="dev">Account</h4><div class="devrow"><button class="btn mini" data-m="copysave">Copy save</button><button class="btn mini" data-m="loadsave">Load save</button><button class="btn mini" data-m="reset">Reset progress</button></div>',
    {center:true,on:(m,b,w)=>{
      if(m==='sound'){A.settings.sound=!A.settings.sound;Game.setMuted(!A.settings.sound);b.classList.toggle('on')}
      else if(m==='haptics'){A.settings.haptics=!A.settings.haptics;b.classList.toggle('on')}
      else if(m==='how'){closeModal(w);tutorial()}
+     else if(m==='copysave'){save();const t=JSON.stringify(A),c=navigator.clipboard;(c?c.writeText(t):Promise.reject()).then(()=>b.textContent='Copied!',()=>saveModal(t))}
+     else if(m==='loadsave')saveModal('')
      else if(m==='reset'){if(b.dataset.sure){const n=fresh();Object.keys(A).forEach(k=>delete A[k]);Object.assign(A,n);ensureDaily();save();closeModal(w);go('home');setTimeout(startupModals,200)}else{b.dataset.sure=1;b.textContent='Tap again to erase all'}}
      save()}});
+}
+
+// a pasted save is only accepted if it looks like one of ours
+function parseSave(t){try{const s=JSON.parse(t.trim());return s&&s.v===3&&[s.chapters,s.stats,s.skins,s.weapons].every(o=>o&&typeof o==='object')&&typeof s.gold==='number'?s:null}catch(e){return null}}
+// empty text = paste box to load a save; otherwise shows the save to copy by hand
+function saveModal(text){
+  const w=openModal('<div class="mtitle">'+(text?'Your save':'Load save')+'</div><p class="note">'+(text?'Select all of this and copy it.':'Paste a save here. It replaces the progress on this device.')+'</p><textarea class="savebox" spellcheck="false" autocomplete="off"'+(text?' readonly':'')+'></textarea>'
+   +(text?'':'<button class="btn big green" data-m="load">Load</button>')+'<button class="btn big" data-m="x">Close</button>',{center:true,on:(m,b,w)=>{
+     if(m==='x'){closeModal(w);return}
+     if(m!=='load')return;
+     const s=parseSave(w.querySelector('textarea').value);
+     if(!s){b.textContent='Not a save. Paste it again';delete b.dataset.sure;return}
+     if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Tap again to replace (level '+(Number(s.level)||1)+')';return}
+     noSave=true;   // or closing the page would write the old progress back over it
+     try{localStorage.setItem(KEY,JSON.stringify(s))}catch(e){noSave=false;b.textContent='Could not save it';return}
+     location.reload();
+   }});
+  w.querySelector('textarea').value=text;
 }
 
 /* ============================ battle results ============================ */
@@ -792,7 +812,7 @@ function init(){
     t('deal',()=>ACT.deal({dataset:{i:0}}));t('pack',()=>ACT.pack({dataset:{g:20,n:2000}}));t('boost',()=>ACT.boost());t('cons',()=>ACT.buycons({dataset:{k:'head'}}));
     t('free',()=>ACT.free());t('spin',()=>{spinModal();modals[modals.length-1].querySelector('[data-m=go]').click()});
     t('skin',()=>ACT.buyskin({dataset:{id:'golden',c:'gems'}}));t('weapon',()=>ACT.buyw({dataset:{k:'minigun',c:'gems'}}));t('upgrade',()=>{A.gold+=500;heroModal();modals[modals.length-1].querySelector('[data-m=up]').click()});
-    t('odds',()=>oddsModal('golden'));t('odds2',()=>oddsModal('legend'));t('token',()=>{const g=A.gold,h=haveLv();A.tokens=1;heroModal();modals[modals.length-1].querySelector('[data-m=tok]').click();if(A.tokens!==0||haveLv()!==h+1||A.gold!==g)throw new Error('token not spent cleanly')});t('coinsKeepTokens',()=>{A.tokens=2;A.gold+=500000;heroModal();modals[modals.length-1].querySelector('[data-m=up]').click();if(A.tokens!==2)throw new Error('buying with coins used a token')});t('profile',()=>profileModal());t('tut',()=>tutorial());
+    t('odds',()=>oddsModal('golden'));t('odds2',()=>oddsModal('legend'));t('token',()=>{const g=A.gold,h=haveLv();A.tokens=1;heroModal();modals[modals.length-1].querySelector('[data-m=tok]').click();if(A.tokens!==0||haveLv()!==h+1||A.gold!==g)throw new Error('token not spent cleanly')});t('coinsKeepTokens',()=>{A.tokens=2;A.gold+=500000;heroModal();modals[modals.length-1].querySelector('[data-m=up]').click();if(A.tokens!==2)throw new Error('buying with coins used a token')});t('profile',()=>profileModal());t('parseSave',()=>{if(!parseSave(JSON.stringify(A))||parseSave('junk')||parseSave('{"v":3}'))throw new Error('save check is wrong')});t('saveBox',()=>saveModal(''));t('tut',()=>tutorial());
     ['hero','quests','store','events','home'].forEach(v=>t('view '+v,()=>go(v)));
     t('battle',()=>{Game.start(0);Game.ff(60*20);Game.cast(0);Game.cast(1);Game.cast(2);Game.ff(60*10)});
     t('end',()=>onBattleEnd({win:true,ch:1,stars:3,wave:8,waves:8,kills:50,coins:300,gold:120,gems:2,crits:5,time:300}));

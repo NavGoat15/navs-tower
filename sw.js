@@ -1,8 +1,8 @@
 // Offline support: always try the network first (so updates show up at once), fall back to the cache when offline.
-const V = 'nt-v61';
-const FILES = ['./', 'index.html', 'game.css?v=61', 'app.css?v=61', 'icons.js?v=61', 'app.js?v=61', 'game.js?v=61', 'manifest.json', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
+const V = 'nt-v62';
+const FILES = ['./', 'index.html', 'game.css?v=62', 'app.css?v=62', 'icons.js?v=62', 'app.js?v=62', 'game.js?v=62', 'manifest.json', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
 self.addEventListener('install', e => e.waitUntil(caches.open(V).then(c => c.addAll(FILES)).then(() => self.skipWaiting())));
-self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== V).map(k => caches.delete(k)))).then(() => self.clients.claim())));
+self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('nt-') && k !== V).map(k => caches.delete(k)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET') return;
   e.respondWith(fetch(e.request).then(res => {
